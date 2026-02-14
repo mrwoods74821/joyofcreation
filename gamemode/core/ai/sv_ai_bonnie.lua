@@ -47,7 +47,7 @@ local function SnapToGround(ent, pos)
         filter = ent,
         mask = MASK_SOLID_BRUSHONLY
     })
-    return tr.Hit and tr.HitPos or pos
+    return tr.Hit and (tr.HitPos + Vector(0, 0, 1)) or pos
 end
 
 -- Helper: Get Head Position
@@ -71,34 +71,55 @@ end
 -- Helper: Lockdown AI
 local function LockdownAI(ent)
     if not IsValid(ent) then return end
-    ent.DRG_NoAI = true 
-    ent.NoAI = true
-    -- ent.Think = function() end -- REMOVED: Think is needed for FrameAdvance
-    ent.BehaveUpdate = function() end
-    ent.RunBehaviour = function() end
+    
+    -- Official DrGBase AI Pause
+    if ent.SetAIDisabled then ent:SetAIDisabled(true) end
+    
+    -- Set flag to prevent entity script custom logic (like teleporting)
+    ent.DRG_NoAI = true
+    
+    -- Store movement state for later restoration
+    ent._JOC_OldMoveType = ent:GetMoveType()
+    
     ent:SetMoveType( MOVETYPE_NONE )
     ent:SetNotSolid( true )
     ent:SetCollisionGroup( COLLISION_GROUP_DEBRIS ) 
     ent:DrawShadow( false )
     if ent.StopMoving then ent:StopMoving() end
-    ent:DropToFloor()
+end
+
+-- Helper: Unlock AI
+local function UnlockAI(ent)
+    if not IsValid(ent) then return end
     
-    -- Force animation updates even without AI
-    ent.Think = function(s)
-        -- If we are in the jumpscare sequence, don't let it loop
-        local seq = s:GetSequence()
-        local name = s:GetSequenceName(seq)
-        
-        if name == "jumpscare" then
-            if s:GetCycle() >= 0.98 then
-                s:SetCycle(0.98) -- Freeze at end
-                return true
-            end
-        end
-        
-        s:FrameAdvance()
-        s:NextThink(CurTime())
-        return true
+    -- Restore DrGBase AI
+    if ent.SetAIDisabled then ent:SetAIDisabled(false) end
+    ent.DRG_NoAI = false
+    
+    -- Restore movement and collision
+    ent:SetModelScale(1.15)
+    ent:SetMoveType(MOVETYPE_STEP)
+    ent:SetNotSolid(false)
+    ent:SetCollisionGroup(COLLISION_GROUP_NPC)
+    ent:SetCustomCollisionCheck(true)
+    ent:DrawShadow(true)
+    
+    -- Reset locomotion
+    ent:SetVelocity(Vector(0, 0, 0))
+    if ent.loco and ent.loco.ClearStuck then ent.loco:ClearStuck() end
+
+    -- Nudge up slightly
+    ent:SetPos(ent:GetPos() + Vector(0, 0, 1))
+
+    -- Reset animation state
+    ent.HasStopped = false
+    ent:SetPlaybackRate(1.0)
+    ent:ResetSequenceInfo()
+    
+    -- Force Target
+    local plys = player.GetHumans()
+    if #plys > 0 then
+        ent:SetEnemy(plys[1])
     end
 end
 
@@ -155,15 +176,6 @@ function JOC.AI.Bonnie.Spawn()
         local finalPos = SnapToGround(npcEnt, data.pos)
         npcEnt:SetPos(finalPos)
         npcEnt:SetAngles(data.ang)
-
-        -- Randomize Idle Animation
-        local idles = {"idle", "idle2"}
-        local chosenSeq = table.Random(idles)
-        local seqID = npcEnt:LookupSequence(chosenSeq)
-        if seqID and seqID ~= -1 then
-            npcEnt:ResetSequence(seqID)
-            npcEnt:SetCycle(0)
-        end
         
         -- Play Arrival Sounds
         JOC.AI.Bonnie.PlaySound(finalPos)
@@ -226,6 +238,11 @@ function JOC.AI.Bonnie.Despawn(scheduleNext)
         -- Play departure sound at his last position
         JOC.AI.Bonnie.PlaySound(npcEnt:GetPos())
         npcEnt:Remove()
+
+        -- Trigger Phone Logic (First Despawn) - Only if he actually existed!
+        if JOC.Phone and JOC.Phone.TriggerBonnieCall then
+            JOC.Phone.TriggerBonnieCall()
+        end
     end
     
     -- Release Room
@@ -251,10 +268,7 @@ function JOC.AI.Bonnie.Despawn(scheduleNext)
         timer.Create("JOC_Bonnie_Spawn", nextSpawn, 1, JOC.AI.Bonnie.Spawn)
     end
 
-    -- Trigger Phone Logic (First Despawn)
-    if JOC.Phone and JOC.Phone.TriggerBonnieCall then
-        JOC.Phone.TriggerBonnieCall()
-    end
+
 end
 
 -- API: Is Bonnie Active at a specific door? (For Death Logic)
@@ -369,4 +383,3 @@ net.Receive("JOC_Bonnie_LookedAt", function(len, ply)
         end
     end)
 end)
-

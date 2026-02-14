@@ -66,11 +66,21 @@ end)
 hook.Add("ShouldCollide", "JOC_DoorNoCollision", function(ent1, ent2)
     if not IsValid(ent1) or not IsValid(ent2) then return end
     
+    -- Player check
     local ply, door
     if ent1:IsPlayer() then ply, door = ent1, ent2
     elseif ent2:IsPlayer() then ply, door = ent2, ent1 end
     
     if ply and door and doorClasses[door:GetClass()] then
+        return false
+    end
+
+    -- NPC check (Ignited animatronics)
+    local npc, npcDoor
+    if string.find(ent1:GetClass(), "npc_drg_ignited_") then npc, npcDoor = ent1, ent2
+    elseif string.find(ent2:GetClass(), "npc_drg_ignited_") then npc, npcDoor = ent2, ent1 end
+
+    if npc and npcDoor and doorClasses[npcDoor:GetClass()] then
         return false
     end
 end)

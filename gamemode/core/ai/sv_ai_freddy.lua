@@ -58,7 +58,7 @@ local function SnapToGround(ent, pos)
     })
     
     if tr.Hit then
-        return tr.HitPos
+        return tr.HitPos + Vector(0, 0, 1) -- Add a tiny bit of height to prevent sticking
     end
     return pos
 end
@@ -67,10 +67,14 @@ end
 local function LockdownAI(ent)
     if not IsValid(ent) then return end
     
-    ent.DRG_NoAI = true 
-    ent.NoAI = true
-    ent.BehaveUpdate = function() end
-    ent.RunBehaviour = function() end
+    -- Official DrGBase AI Pause
+    if ent.SetAIDisabled then ent:SetAIDisabled(true) end
+    
+    -- Set flag to prevent entity script custom logic (like teleporting)
+    ent.DRG_NoAI = true
+    
+    -- Store movement state for later restoration
+    ent._JOC_OldMoveType = ent:GetMoveType()
     
     -- Immobilize physically - CRITICAL for freezing movement
     ent:SetMoveType( MOVETYPE_NONE )
@@ -83,25 +87,6 @@ local function LockdownAI(ent)
     ent:DrawShadow( false )
     
     if ent.StopMoving then ent:StopMoving() end
-    ent:DropToFloor()
-    
-    -- Force animation updates even without AI
-    ent.Think = function(s)
-        -- If we are in the jumpscare sequence, don't let it loop
-        local seq = s:GetSequence()
-        local name = s:GetSequenceName(seq)
-        
-        if name == "jumpscare" then
-            if s:GetCycle() >= 0.98 then
-                s:SetCycle(0.98) -- Freeze at end
-                return true
-            end
-        end
-        
-        s:FrameAdvance()
-        s:NextThink(CurTime())
-        return true
-    end
 end
 
 -- Helper: Unlock AI (Restore for Chase Mode - Using DrGBase Official Method)
@@ -111,37 +96,34 @@ local function UnlockAI(ent)
     print("[JOC] Unlocking Freddy AI...")
     
     -- Restore DrGBase AI
+    if ent.SetAIDisabled then ent:SetAIDisabled(false) end
     ent.DRG_NoAI = false
-    ent.NoAI = false
-    ent.BehaveUpdate = nil
-    ent.RunBehaviour = nil
-    ent.Think = nil -- Restore DrGBase Think
     
-    -- Restore movement and collision
-    ent:SetMoveType(MOVETYPE_STEP)
+    -- Restore movement and collision to defaults from NPC script
+    ent:SetModelScale(1.15) -- Default scale
+    ent:SetMoveType(MOVETYPE_STEP) -- Default move type
     ent:SetNotSolid(false)
-    ent:SetCollisionGroup(COLLISION_GROUP_NPC)
+    ent:SetCollisionGroup(COLLISION_GROUP_NPC) -- Default collision group
+    ent:SetCustomCollisionCheck(true) -- CRITICAL for ShouldCollide hook
     ent:DrawShadow(true)
+    
+    -- Locomotor Reset
+    ent:SetVelocity(Vector(0, 0, 0))
+    if ent.loco and ent.loco.ClearStuck then ent.loco:ClearStuck() end
+    
+    -- Nudge up slightly to prevent floor intersection
+    ent:SetPos(ent:GetPos() + Vector(0, 0, 1))
     
     -- Animation Cleanup
     ent.HasStopped = false
     ent:SetPlaybackRate(1.0)
     ent:ResetSequenceInfo()
     
-    -- Force break the idle3 loop by setting to walk
-    local walkSeq = ent:LookupSequence("walk")
-    if walkSeq and walkSeq ~= -1 then
-        ent:ResetSequence(walkSeq)
-    end
-    
     -- Target first available player
     local plys = player.GetHumans()
     if #plys > 0 then
         ent:SetEnemy(plys[1])
         print("[JOC] Freddy AI Unlocked and Targeted: " .. plys[1]:Nick())
-        
-        -- Nudge the NPC to wake up DrGBase's internal logic
-        if ent.Jump then ent:Jump() end
     end
 end
 
@@ -149,10 +131,13 @@ end
 
 -- Logic: Move to Next Stage
 function JOC.AI.Freddy.Move()
-    if not active then return end
-    if timer.Exists("JOC_Freddy_StartTimer") then timer.Remove("JOC_Freddy_StartTimer") end -- Safety cutoff
+    if not active or JOC.FailStateTriggered then return end
     
-    if not currentPathName or JOC.FailStateTriggered then return end
+    -- Safety: If Freddy is already chasing (Unlocked), do NOT move him back to a stage
+    if IsValid(JOC.AI.Freddy.npcEnt) and not JOC.AI.Freddy.npcEnt.DRG_NoAI then 
+        print("[JOC] Freddy Move aborted: Already in Chase Mode")
+        return 
+    end
     
     local pathData = JOC.AI.Freddy.Paths[currentPathName]
     if not pathData then return end
@@ -205,14 +190,6 @@ function JOC.AI.Freddy.Move()
     -- AI should only be unlocked during the final chase sequence
     LockdownAI(JOC.AI.Freddy.npcEnt)
     
-    -- Randomize Idle Animation
-    local idles = {"idle", "idle2", "idle3"}
-    local chosenSeq = table.Random(idles)
-    local seqID = JOC.AI.Freddy.npcEnt:LookupSequence(chosenSeq)
-    if seqID and seqID ~= -1 then
-        JOC.AI.Freddy.npcEnt:ResetSequence(seqID)
-    end
-    
     -- Move Laugh Snd (Except first spawn or after flash)
     if not JOC.AI.Freddy.npcEnt._JOC_FirstSpawn and not JOC.AI.Freddy._SuppressNextLaugh then
         local laughSnd = table.Random(JOC.AI.Freddy.LaughSounds)
@@ -222,27 +199,34 @@ function JOC.AI.Freddy.Move()
         JOC.AI.Freddy._SuppressNextLaugh = nil
     end
     
-    -- Schedule next move
-    local params = JOC.GetCurrentPhaseParams()
-    local moveRange = params.FreddyMove or {15, 30}
-    local nextMoveTime = math.random(moveRange[1], moveRange[2])
-    
-    timer.Create("JOC_Freddy_MoveTimer", nextMoveTime, 1, JOC.AI.Freddy.Move)
-    print("[JOC] Freddy - Next move in " .. nextMoveTime .. "s")
+    -- Schedule next move (Move loop stops at Stage 3)
+    if currentStage < 3 then
+        local params = JOC.GetCurrentPhaseParams()
+        local moveRange = params.FreddyMove or {15, 30}
+        local nextMoveTime = math.random(moveRange[1], moveRange[2])
+        
+        timer.Create("JOC_Freddy_MoveTimer", nextMoveTime, 1, JOC.AI.Freddy.Move)
+        print("[JOC] Freddy - Next move in " .. nextMoveTime .. "s")
+    else
+        print("[JOC] Freddy reached door. Movement loop stopped.")
+    end
     
     -- CRITICAL: Fail Timer Logic (Door Presence)
     -- If Stage 3 (Door) is reached, start the "Lights Out" timer.
-    -- If moving AWAY from Stage 3 (impossible in current logic, but good safety), remove it.
+    -- We ONLY start it once to prevent resets from redundant calls.
     if currentStage == 3 then
-        local failDuration = params.FailTimer or 30
-        print("[JOC] Freddy at Door (" .. currentPathName .. ")! Fail timer started: " .. failDuration .. "s")
-        
-        timer.Create("JOC_Freddy_DoorTimer", failDuration, 1, function()
-            if active and currentStage == 3 and not JOC.FailStateTriggered then
-                print("[JOC] Freddy sat at door too long! Triggering Fail State.")
-                if JOC.TriggerFailState then JOC.TriggerFailState() end
-            end
-        end)
+        if not timer.Exists("JOC_Freddy_DoorTimer") then
+            local params = JOC.GetCurrentPhaseParams()
+            local failDuration = params.FailTimer or 30
+            print("[JOC] Freddy at Door (" .. currentPathName .. ")! Fail timer started: " .. failDuration .. "s")
+            
+            timer.Create("JOC_Freddy_DoorTimer", failDuration, 1, function()
+                if active and currentStage == 3 and not JOC.FailStateTriggered then
+                    print("[JOC] Freddy sat at door too long! Triggering Fail State.")
+                    if JOC.TriggerFailState then JOC.TriggerFailState() end
+                end
+            end)
+        end
     else
         if timer.Exists("JOC_Freddy_DoorTimer") then timer.Remove("JOC_Freddy_DoorTimer") end
     end
@@ -363,7 +347,10 @@ function JOC.AI.Freddy.Stop()
     if timer.Exists("JOC_Freddy_FailFlicker") then timer.Remove("JOC_Freddy_FailFlicker") end
     
     if IsValid(JOC.AI.Freddy.npcEnt) then
-        JOC.AI.Freddy.npcEnt:Remove()
+        -- Only remove if it's NOT a menu NPC (Just in case)
+        if not JOC.AI.Freddy.npcEnt.JOC_IsMenuNPC then
+            JOC.AI.Freddy.npcEnt:Remove()
+        end
     end
 
     -- Release Room
@@ -431,8 +418,8 @@ hook.Add("JOC_Animatronic_Flashed", "JOC_AI_Freddy_Flash", function(ent)
     end
     
     -- Retreat after flash (increased delay for better visual feedback)
-    -- Retreat after flash (2.4s delay for animation/scream)
-    timer.Simple(2.4, function()
+    -- Retreat after flash (1.9s delay for animation/scream)
+    timer.Simple(1.9, function()
         if not active or not IsValid(JOC.AI.Freddy.npcEnt) then return end
         
         -- Trigger camera static on the camera where Freddy was

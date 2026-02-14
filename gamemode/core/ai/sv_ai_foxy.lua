@@ -42,38 +42,61 @@ local function SnapToGround(ent, pos)
         filter = ent,
         mask = MASK_SOLID_BRUSHONLY
     })
-    return tr.Hit and tr.HitPos or pos
+    return tr.Hit and (tr.HitPos + Vector(0, 0, 1)) or pos
 end
 
 -- Helper: Lockdown AI
 local function LockdownAI(ent)
     if not IsValid(ent) then return end
-    ent.DRG_NoAI = true 
-    ent.NoAI = true
-    ent.BehaveUpdate = function() end
-    ent.RunBehaviour = function() end
+    
+    -- Official DrGBase AI Pause
+    if ent.SetAIDisabled then ent:SetAIDisabled(true) end
+    
+    -- Set flag to prevent entity script custom logic (like teleporting)
+    ent.DRG_NoAI = true
+    
+    -- Store movement state for later restoration
+    ent._JOC_OldMoveType = ent:GetMoveType()
+    
     ent:SetMoveType( MOVETYPE_NONE )
     ent:SetNotSolid( true )
     ent:SetCollisionGroup( COLLISION_GROUP_DEBRIS ) 
     ent:DrawShadow( false )
     if ent.StopMoving then ent:StopMoving() end
-    ent:DropToFloor()
+end
+
+-- Helper: Unlock AI
+local function UnlockAI(ent)
+    if not IsValid(ent) then return end
     
-    ent.Think = function(s)
-        local seq = s:GetSequence()
-        local name = s:GetSequenceName(seq)
-        
-        -- Don't loop lightscare
-        if name == "lightscare" then
-            if s:GetCycle() >= 0.98 then
-                s:SetCycle(0.98)
-                return true
-            end
-        end
-        
-        s:FrameAdvance()
-        s:NextThink(CurTime())
-        return true
+    -- Restore DrGBase AI
+    if ent.SetAIDisabled then ent:SetAIDisabled(false) end
+    ent.DRG_NoAI = false
+    
+    -- Restore movement and collision
+    ent:SetModelScale(1.15)
+    ent:SetMoveType(MOVETYPE_STEP)
+    ent:SetNotSolid(false)
+    ent:SetCollisionGroup(COLLISION_GROUP_NPC)
+    ent:SetCustomCollisionCheck(true)
+    ent:DrawShadow(true)
+    
+    -- Reset locomotion
+    ent:SetVelocity(Vector(0, 0, 0))
+    if ent.loco and ent.loco.ClearStuck then ent.loco:ClearStuck() end
+
+    -- Nudge up slightly
+    ent:SetPos(ent:GetPos() + Vector(0, 0, 1))
+
+    -- Reset animation state
+    ent.HasStopped = false
+    ent:SetPlaybackRate(1.0)
+    ent:ResetSequenceInfo()
+    
+    -- Force Target
+    local plys = player.GetHumans()
+    if #plys > 0 then
+        ent:SetEnemy(plys[1])
     end
 end
 
@@ -128,16 +151,6 @@ function JOC.AI.Foxy.Spawn()
         local finalPos = SnapToGround(npcEnt, data.pos)
         npcEnt:SetPos(finalPos)
         npcEnt:SetAngles(data.ang)
-
-        -- Randomize Idle Animation
-        local idles = {"idle", "idle2"}
-        local chosenSeq = table.Random(idles)
-        local seqID = npcEnt:LookupSequence(chosenSeq)
-        if seqID and seqID ~= -1 then
-            npcEnt:ResetSequence(seqID)
-            npcEnt:SetCycle(0)
-        end
-        
 
         
         -- Tell Client

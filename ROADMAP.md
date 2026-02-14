@@ -50,7 +50,7 @@ A custom Garry's Mod gamemode recreating the mechanics of "The Joy of Creation".
     - [x] Power failure occurs (Lights Out).
     - [x] Freddy appears behind the center doors and forces them open (Interaction locked).
     - [x] Freddy stands still and plays music box audio.
-    - [ ] Between the start and end of the music, Freddy begins chasing and kills the player.
+    - [x] Between the start and end of the music, Freddy begins chasing and kills the player.
 
 ### Ignited Bonnie
 - [x] **Spawn**: Left, Center, or Right Door.
@@ -160,3 +160,8 @@ A custom Garry's Mod gamemode recreating the mechanics of "The Joy of Creation".
 - [ ] Fix animatronics moving when being looked at from an open door
 - [x] Fix Freddy not on cooldown after flash retreat
 - [ ] Fix snapping camera after flashlight use
+- [ ] Fix Freddy's light_dynamic not flickering during music box
+- [ ] Fix spawning facing the wrong direction (should be center)
+- [x] Fix Freddy not moving when chasing
+- [x] Fix freddy not following navmesh
+- [ ] Fix Freddy teleporting when chasing instead of running normally

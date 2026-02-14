@@ -12,7 +12,7 @@ local function SpawnMenuNPC()
     
     local ent = ents.Create( randomNPC )
     if IsValid( ent ) then
-        -- Set flags BEFORE spawn to ensure CustomInitialize sees them
+        ent.JOC_IsMenuNPC = true
         ent.JOC_StartWithLight = true
         ent.DRG_NoAI = true 
         ent.NoAI = true
@@ -90,7 +90,7 @@ function JOC.DespawnAllNPCs()
             local class = ent:GetClass()
             if string.find(class, "npc_drg_ignited_") then
                 -- Don't remove the main menu NPC
-                if not ent.JOC_StartWithLight then
+                if not ent.JOC_IsMenuNPC then
                     print("[JOC] Removing " .. class)
                     ent:Remove()
                 end

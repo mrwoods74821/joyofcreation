@@ -39,7 +39,9 @@ local credits = {
         "cantwait4theviolence (Sounds)",
         "Those Nights at Rachel's (Sounds)",
         "Riggs Mackay (Helping)",
-        "PAC3 (Helping)"
+        "PAC3 (Helping)",
+        "FreshmanSound (Trailer Music)",
+        "L4je (Inspiration)"
     } },
     { category = "TJOC by", names = {
         "Nick (Nikson)",

@@ -59,26 +59,26 @@ JOC.Config.SFXMaxInterval = 120 -- Maximum seconds between randomized SFX
 
 -- Difficulty Scaling (Based on Freddy Flashes 0-12)
 JOC.Config.Difficulty = {
-    [1] = { -- Phase 1: 0-2 Flashes (Aggressive Freddy)
-        FreddyMove = {8, 15},
-        FailTimer = 60,
+    [1] = { -- Phase 1: 0-2 Flashes (Less Aggressive Freddy - Learning Phase)
+        FreddyMove = {15, 30},
+        FailTimer = 120,
         BonnieSpawn = nil, -- Inactive
         FoxySpawn = nil    -- Inactive
     },
     [2] = { -- Phase 2: 3-5 Flashes (Freddy slows, Bonnie joins)
-        FreddyMove = {12, 25},
+        FreddyMove = {25, 50},
         FailTimer = 60,
         BonnieSpawn = {45, 90}, 
         FoxySpawn = nil
     },
     [3] = { -- Phase 3: 6-8 Flashes (Freddy slows more, Foxy joins)
-        FreddyMove = {20, 45},
+        FreddyMove = {40, 80},
         FailTimer = 30,
         BonnieSpawn = {35, 70},
         FoxySpawn = {50, 100}
     },
     [4] = { -- Phase 4: 9-11 Flashes (Freddy is slow, but all are active)
-        FreddyMove = {40, 70},
+        FreddyMove = {70, 120},
         FailTimer = 30,
         BonnieSpawn = {20, 45},
         FoxySpawn = {30, 50}

@@ -47,8 +47,27 @@ if SERVER then
         
         currentCallIndex = currentCallIndex + 1
         if CallQueue[currentCallIndex] then
+            -- if next call is #2 (Bonnie), wait for special condition
+            if currentCallIndex == 2 and not JOC.Phone.BonnieConditionMet then
+                print("[JOC] Phone System: Waiting for Bonnie interaction before scheduling Call #2...")
+                return
+            end
+            
             print("[JOC] Scheduling next phone call (#" .. currentCallIndex .. ") in 180 seconds...")
             timer.Create("JOC_Phone_NextCall", 180, 1, function()
+                StartCall()
+            end)
+        end
+    end
+    
+    function JOC.Phone.TriggerBonnieCall()
+        if JOC.Phone.BonnieConditionMet then return end
+        JOC.Phone.BonnieConditionMet = true
+        
+        -- If we are currently "waiting" at index 2 (meaning call 1 finished long ago), schedule it now
+        if currentCallIndex == 2 and not timer.Exists("JOC_Phone_NextCall") and not (IsValid(currentPhone) and currentPhone.JOC_Calling) then
+            print("[JOC] Bonnie Event Triggered! Scheduling Call #2 in 10 seconds...")
+            timer.Create("JOC_Phone_NextCall", 10, 1, function()
                 StartCall()
             end)
         end

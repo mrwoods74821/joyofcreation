@@ -436,21 +436,64 @@ if CLIENT then
         end
     end)
 
-    hook.Add("Think", "JOC_GlideThink", function()
-        local ply = LocalPlayer()
+    hook.Add("StartCommand", "JOC_DoorLockInput", function(ply, cmd)
         if not IsValid(ply) or not ply:GetNWBool("JOC_IsUsingDoor") then return end
 
+        -- Clear ALL movement buttons
+        cmd:ClearButtons()
+        cmd:ClearMovement()
+        
+        -- Lock View Angles
         local targetVecAng = ply:GetNWVector("JOC_GlideAng")
         local targetAng = Angle(targetVecAng.x, targetVecAng.y, targetVecAng.z)
-
-        -- Enforce look lock on the client
+        
         if ply:GetNWBool("JOC_IsGliding") then
-            ply:SetEyeAngles(LerpAngle(FrameTime() * 5, ply:EyeAngles(), targetAng))
+             -- During glide, we let the CalcView handle the visual smoothing, but we force the command angles
+             -- to the target to prevent "fighting" the mouse
+             cmd:SetViewAngles(targetAng)
         else
-            ply:SetEyeAngles(targetAng)
+             -- Once locked, strictly enforce the angle
+             cmd:SetViewAngles(targetAng)
         end
     end)
 end
+
+    -- Cancel Auto-Close Logic (Used by Freddy Flash)
+    function JOC.Doors.CancelAutoClose(doorEnt)
+        if not IsValid(doorEnt) then return end
+        
+        -- Cancel main timer
+        local timerID = "JOC_DoorAutoClose_" .. doorEnt:EntIndex()
+        if timer.Exists(timerID) then timer.Remove(timerID) end
+        
+        -- Cancel sibling timers
+        local name = doorEnt:GetName()
+        if name and name ~= "" then
+             local prefix = name:match("^(.-)%d*$")
+             if prefix and prefix ~= "" then
+                -- Final all doors with this prefix
+                for class, _ in pairs(doorClasses) do
+                    for _, v in ipairs(ents.FindByClass(class)) do
+                        if v ~= doorEnt then
+                            local vName = v:GetName()
+                            if vName and string.StartWith(vName, prefix) then
+                                local sTimerID = "JOC_DoorAutoClose_" .. v:EntIndex()
+                                if timer.Exists(sTimerID) then timer.Remove(sTimerID) end
+                            end
+                        end
+                    end
+                end
+             else
+                -- Fallback to exact match
+                for _, v in ipairs(ents.FindByName(name)) do
+                    if v ~= doorEnt and doorClasses[v:GetClass()] then
+                        local sTimerID = "JOC_DoorAutoClose_" .. v:EntIndex()
+                        if timer.Exists(sTimerID) then timer.Remove(sTimerID) end
+                    end
+                end
+             end
+        end
+    end
 
 -- Fail State: Force Open Center Doors (Slow Creak)
 function JOC.Doors.TriggerFailState()

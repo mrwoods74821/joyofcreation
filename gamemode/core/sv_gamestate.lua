@@ -34,17 +34,11 @@ if SERVER then
     util.AddNetworkString("JOC_Camera_Enable")
 
     -- Fail Timer Logic
+    -- Fail Timer Logic
     function JOC.StartFailTimer()
-        if not SERVER then return end
-        
-        local params = JOC.GetCurrentPhaseParams()
-        local duration = params.FailTimer or 180
-        
-        print("[JOC] Freddy Fail Timer Reset: " .. duration .. "s")
-        
-        timer.Create("JOC_Freddy_FailTimer", duration, 1, function()
-            JOC.TriggerFailState()
-        end)
+        -- DISABLED: Now handled by Freddy's AI (Door Presence)
+        -- The fail state is only triggered if Freddy sits at the door for too long.
+        if timer.Exists("JOC_Freddy_FailTimer") then timer.Remove("JOC_Freddy_FailTimer") end
     end
 
     function JOC.TriggerFailState()
@@ -231,8 +225,10 @@ if SERVER then
 
         -- Dynamic Activation (If a flash triggers a new AI phase)
         if prevFlashes < 3 and JOC.Flashes >= 3 then
-            print("[JOC] PHASE 2 REACHED: Activating Bonnie.")
-            if JOC.AI.Bonnie and JOC.AI.Bonnie.Start then JOC.AI.Bonnie.Start() end
+            print("[JOC] PHASE 2 REACHED: Activating Bonnie in 60s.")
+            timer.Simple(60, function()
+                if JOC.AI.Bonnie and JOC.AI.Bonnie.Start then JOC.AI.Bonnie.Start() end
+            end)
         end
         if prevFlashes < 6 and JOC.Flashes >= 6 then
             print("[JOC] PHASE 3 REACHED: Activating Foxy.")

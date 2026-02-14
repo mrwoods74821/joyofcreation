@@ -250,6 +250,11 @@ function JOC.AI.Bonnie.Despawn(scheduleNext)
         print("[JOC] Scheduling next Bonnie spawn in " .. nextSpawn .. "s (Phase-scaled)")
         timer.Create("JOC_Bonnie_Spawn", nextSpawn, 1, JOC.AI.Bonnie.Spawn)
     end
+
+    -- Trigger Phone Logic (First Despawn)
+    if JOC.Phone and JOC.Phone.TriggerBonnieCall then
+        JOC.Phone.TriggerBonnieCall()
+    end
 end
 
 -- API: Is Bonnie Active at a specific door? (For Death Logic)
@@ -357,6 +362,11 @@ net.Receive("JOC_Bonnie_LookedAt", function(len, ply)
         net.Start("JOC_Bonnie_LookedAt") 
         net.WriteInt(camToBreak, 4)
         net.Broadcast()
+        
+        -- Trigger Phone Logic (First Attack/Break)
+        if JOC.Phone and JOC.Phone.TriggerBonnieCall then
+            JOC.Phone.TriggerBonnieCall()
+        end
     end)
 end)
 

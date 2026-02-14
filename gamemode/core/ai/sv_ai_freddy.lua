@@ -17,17 +17,17 @@ JOC.AI.Freddy.Paths = {
     ["Left"] = {
         { pos = Vector(788.636780, -218.397781, 65.031250), ang = Angle(0, -170, 0) },
         { pos = Vector(576.020935, -304.226807, 65.031250), ang = Angle(0, 160, 0) },
-        { pos = Vector(360.261505, -277.146362, 64.031250), ang = Angle(0, -180, 0) }
+        { pos = Vector(413.134644, -275.749573, 64.031250), ang = Angle(0, -180, 0) }
     },
     ["Right"] = {
         { pos = Vector(-148.491577, -821.581421, 65.031250), ang = Angle(0, 90, 0) },
         { pos = Vector(-151.959061, -512.111389, 65.031250), ang = Angle(0, 65, 0) },
-        { pos = Vector(-134.333755, -276.960907, 65.031250), ang = Angle(0, 0, 0) }
+        { pos = Vector(-155.744598, -275.469177, 65.031250), ang = Angle(0, 0, 0) }
     },
     ["Center"] = {
         { pos = Vector(136.890182, -730.449402, 64.031250), ang = Angle(0, 90, 0) },
         { pos = Vector(103.952934, -521.248962, 64.031250), ang = Angle(0, 60, 0) },
-        { pos = Vector(122.886749, -380.086548, 64.031250), ang = Angle(0, 90, 0) }
+        { pos = Vector(122.020309, -418.368652, 64.031250), ang = Angle(0, 90, 0) }
     }
 }
 
@@ -149,23 +149,19 @@ end
 
 -- Logic: Move to Next Stage
 function JOC.AI.Freddy.Move()
-    if not active or not currentPathName or JOC.FailStateTriggered then return end
+    if not active then return end
+    if timer.Exists("JOC_Freddy_StartTimer") then timer.Remove("JOC_Freddy_StartTimer") end -- Safety cutoff
+    
+    if not currentPathName or JOC.FailStateTriggered then return end
     
     local pathData = JOC.AI.Freddy.Paths[currentPathName]
     if not pathData then return end
     
     local nextStage = currentStage + 1
     
-    -- If reached the door (Stage 3) and stayed too long, trigger a random path reset
-    if currentStage >= 3 then
-        local rnd = math.random()
-        if rnd > 0.4 then
-            print("[JOC] Freddy giving up on " .. currentPathName .. ". Restarting...")
-            if JOC.AI.ReleaseRoom then JOC.AI.ReleaseRoom(currentPathName) end
-            JOC.AI.Freddy.Start()
-            return
-        end
-    end
+    -- If reached the door (Stage 3), stay there!
+    -- Logic removed: Random "give up" chance. Freddy now waits indefinitely.
+
     
     -- Stage progression
     if nextStage > 3 then 
@@ -217,12 +213,13 @@ function JOC.AI.Freddy.Move()
         JOC.AI.Freddy.npcEnt:ResetSequence(seqID)
     end
     
-    -- Move Laugh Snd (Except first spawn)
-    if not JOC.AI.Freddy.npcEnt._JOC_FirstSpawn then
+    -- Move Laugh Snd (Except first spawn or after flash)
+    if not JOC.AI.Freddy.npcEnt._JOC_FirstSpawn and not JOC.AI.Freddy._SuppressNextLaugh then
         local laughSnd = table.Random(JOC.AI.Freddy.LaughSounds)
         JOC.AI.Freddy.npcEnt:EmitSound(laughSnd, 75, 90, 0.85, CHAN_AUTO, 0, 31) 
     else
         JOC.AI.Freddy.npcEnt._JOC_FirstSpawn = nil
+        JOC.AI.Freddy._SuppressNextLaugh = nil
     end
     
     -- Schedule next move
@@ -232,10 +229,27 @@ function JOC.AI.Freddy.Move()
     
     timer.Create("JOC_Freddy_MoveTimer", nextMoveTime, 1, JOC.AI.Freddy.Move)
     print("[JOC] Freddy - Next move in " .. nextMoveTime .. "s")
+    
+    -- CRITICAL: Fail Timer Logic (Door Presence)
+    -- If Stage 3 (Door) is reached, start the "Lights Out" timer.
+    -- If moving AWAY from Stage 3 (impossible in current logic, but good safety), remove it.
+    if currentStage == 3 then
+        local failDuration = params.FailTimer or 30
+        print("[JOC] Freddy at Door (" .. currentPathName .. ")! Fail timer started: " .. failDuration .. "s")
+        
+        timer.Create("JOC_Freddy_DoorTimer", failDuration, 1, function()
+            if active and currentStage == 3 and not JOC.FailStateTriggered then
+                print("[JOC] Freddy sat at door too long! Triggering Fail State.")
+                if JOC.TriggerFailState then JOC.TriggerFailState() end
+            end
+        end)
+    else
+        if timer.Exists("JOC_Freddy_DoorTimer") then timer.Remove("JOC_Freddy_DoorTimer") end
+    end
 end
 
 -- Logic: Start AI
-function JOC.AI.Freddy.Start()
+function JOC.AI.Freddy.Start(suppressInitialLaugh, initialDelay)
     active = true
     currentStage = 0
     JOC.AI.Freddy.CurrentStage = 0
@@ -260,13 +274,22 @@ function JOC.AI.Freddy.Start()
     if JOC.AI.ClaimRoom then JOC.AI.ClaimRoom(foundPath, "Freddy") end
     
     local params = JOC.GetCurrentPhaseParams()
-    local delay = math.random(params.FreddyMove[1], params.FreddyMove[2])
+    local delay = initialDelay or math.random(params.FreddyMove[1], params.FreddyMove[2])
     
-    print("[JOC] Freddy Initial Spawn in " .. delay .. "s")
+    print("[JOC] Freddy Start() called. Cooldown: " .. delay .. "s (Phase range: " .. params.FreddyMove[1] .. "-" .. params.FreddyMove[2] .. "s)")
     
+    -- Safety: Remove any existing move timer to prevent overlap
+    if timer.Exists("JOC_Freddy_MoveTimer") then timer.Remove("JOC_Freddy_MoveTimer") end
+    -- Safety: Remove door timer if it exists (cooldown means he left the door)
+    if timer.Exists("JOC_Freddy_DoorTimer") then timer.Remove("JOC_Freddy_DoorTimer") end
+
     timer.Create("JOC_Freddy_StartTimer", delay, 1, function()
         if active then 
-            if IsValid(JOC.AI.Freddy.npcEnt) then JOC.AI.Freddy.npcEnt._JOC_FirstSpawn = true end
+            print("[JOC] Freddy spawning now after " .. delay .. "s cooldown")
+            -- Set flag BEFORE calling Move() so it's ready when the NPC spawns
+            if suppressInitialLaugh then
+                JOC.AI.Freddy._SuppressNextLaugh = true
+            end
             JOC.AI.Freddy.Move() 
         end
     end)
@@ -284,6 +307,7 @@ function JOC.AI.Freddy.TriggerFailStateAppearance()
     -- Remove any timers
     if timer.Exists("JOC_Freddy_MoveTimer") then timer.Remove("JOC_Freddy_MoveTimer") end
     if timer.Exists("JOC_Freddy_StartTimer") then timer.Remove("JOC_Freddy_StartTimer") end
+    if timer.Exists("JOC_Freddy_DoorTimer") then timer.Remove("JOC_Freddy_DoorTimer") end
 
     -- CRITICAL: Remove existing Freddy if he exists (from normal gameplay)
     if IsValid(JOC.AI.Freddy.npcEnt) then
@@ -355,7 +379,7 @@ function JOC.AI.Freddy.Stop()
 end
 
 hook.Add("JOC_GameStart", "JOC_AI_Freddy_Start", function()
-    JOC.AI.Freddy.Start()
+    JOC.AI.Freddy.Start(false, 30) -- 30 second initial delay before first spawn
 end)
 
 hook.Add("JOC_GameStop", "JOC_AI_Freddy_Stop", function()
@@ -378,6 +402,19 @@ hook.Add("JOC_Animatronic_Flashed", "JOC_AI_Freddy_Flash", function(ent)
     
     print("[JOC] Freddy Flashed! Retreating...")
     
+    -- CRITICAL: Cancel the default auto-close timer so the door stays open until the slam
+    if JOC.Doors and JOC.Doors.CancelAutoClose then
+        JOC.Doors.CancelAutoClose(ent)
+    end
+    
+    -- CRITICAL: Reset fail timer and increment flash count
+    if JOC.AddFlash then 
+        JOC.AddFlash(ent)
+    end
+    
+    -- CRITICAL: Stop Door Timer (Player survived!)
+    if timer.Exists("JOC_Freddy_DoorTimer") then timer.Remove("JOC_Freddy_DoorTimer") end
+    
     -- 1. Play scream sound
     JOC.AI.Freddy.npcEnt:EmitSound("tjoc/animatronics/freddy/SFX_Office_FreddyFlash.ogg", 120, 100, 1, CHAN_AUTO, 0)
     
@@ -393,20 +430,45 @@ hook.Add("JOC_Animatronic_Flashed", "JOC_AI_Freddy_Flash", function(ent)
         end)
     end
     
-    -- Retreat after flash
-    timer.Simple(1.4, function()
+    -- Retreat after flash (increased delay for better visual feedback)
+    -- Retreat after flash (2.4s delay for animation/scream)
+    timer.Simple(2.4, function()
         if not active or not IsValid(JOC.AI.Freddy.npcEnt) then return end
         
+        -- Trigger camera static on the camera where Freddy was
+        local camID = JOC.AI.Freddy.CameraMap[currentPathName]
+        if camID then
+            net.Start("JOC_AI_Movement")
+            net.WriteInt(camID, 4)
+            net.Broadcast()
+        end
+        
+        -- Close door NOW
         if JOC.Doors and JOC.Doors.ForceClose then JOC.Doors.ForceClose(ent) end
         
-        timer.Simple(0.3, function()
-            if active and IsValid(JOC.AI.Freddy.npcEnt) then
-                if JOC.AI.ReleaseRoom then JOC.AI.ReleaseRoom(currentPathName) end
-                JOC.AI.Freddy.Start() 
+        -- Delay actual despawn by 0.5 seconds (Door closes -> Wait -> Despawn)
+        timer.Simple(0.5, function()
+             if not active then return end
+
+            -- Despawn Freddy immediately
+            if IsValid(JOC.AI.Freddy.npcEnt) then
+                JOC.AI.Freddy.npcEnt:Remove()
+                JOC.AI.Freddy.npcEnt = nil
             end
+            
+            -- Release room and restart after brief delay
+            timer.Simple(0.3, function()
+                if active then
+                    if JOC.AI.ReleaseRoom then JOC.AI.ReleaseRoom(currentPathName) end
+                    print("[JOC] Freddy flashed! Calling Start() to begin cooldown...")
+                    JOC.AI.Freddy.Start(true) -- Suppress laugh after flash retreat
+                end
+            end)
         end)
-    end)
+    end) -- Closing parentheses for the 2.4s timer were missing/misaligned in my thoughtful reconstruction, need to ensure I match the file structure.
 end)
+
+
 
 -- Final Fail State Phase
 function JOC.AI.Freddy.StartGenericFailState()

@@ -156,4 +156,7 @@ A custom Garry's Mod gamemode recreating the mechanics of "The Joy of Creation".
 - [x] Fix camera static staying during power outage
 - [x] Fix freddy not despawning during power outage
 - [x] Fix freddy's lights flicker not synced
-- [ ] Fix Freddy's movement and erratic teleporting
+- [x] Fix Freddy's movement and erratic teleporting
+- [ ] Fix animatronics moving when being looked at from an open door
+- [x] Fix Freddy not on cooldown after flash retreat
+- [ ] Fix snapping camera after flashlight use

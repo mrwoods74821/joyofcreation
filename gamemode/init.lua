@@ -19,6 +19,7 @@ AddCSLuaFile( "modules/cl_flashlight.lua" )
 AddCSLuaFile( "modules/sh_doors.lua" )
 AddCSLuaFile( "modules/sh_phone.lua" )
 AddCSLuaFile( "modules/sh_playeranims.lua" )
+AddCSLuaFile( "modules/cl_npc_sprite_occlusion.lua" )
 include( "modules/sv_flashlight.lua" )
 
 -- Server-side Core

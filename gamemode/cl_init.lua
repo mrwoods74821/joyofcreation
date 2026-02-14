@@ -21,6 +21,7 @@ include( "modules/cl_flashlight.lua" )
 include( "modules/sh_doors.lua" )
 include( "modules/sh_phone.lua" )
 include( "modules/sh_playeranims.lua" )
+include( "modules/cl_npc_sprite_occlusion.lua" )
 
 
 local vignetteMat = Material( "gui/vignette.png", "smooth noclamp" )

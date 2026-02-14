@@ -1,0 +1,38 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"Tile/tilefloor009a"
+	"$envmap"		"env_cubemap"
+	"$normalmapalphaenvmapmask"		"1"
+	"$envmapcontrast"		"1"
+	"$envmapsaturation"		"1"
+	"$envmaptint"		"[ .55 .55 .55 ]"
+	"LightmappedGeneric_HDR_DX9"
+	{
+		"$envmaptint"		"[ .1 .1 .1 ]"
+	}
+	"LightmappedGeneric_DX9"
+	{
+		"$envmaptint"		"[ .1 .1 .1 ]"
+	}
+	"$texscale"		"2"
+	"$bumpscale"		"2"
+	"$baseTextureOffset"		"[0.5 0.5]"
+	"Proxies"
+	{
+		"TextureTransform"
+		{
+			"translateVar"		"$baseTextureOffset"
+			"scaleVar"		"$texscale"
+			"resultVar"		"$baseTextureTransform"
+		}
+		"TextureTransform"
+		{
+			"translateVar"		"$baseTextureOffset"
+			"scaleVar"		"$texscale"
+			"resultVar"		"$bumptransform"
+		}
+	}
+	"$detail"		"overlays/FF_macro16b"
+	"$detailscale"		"0.250000"
+	"$model"		"1"
+}

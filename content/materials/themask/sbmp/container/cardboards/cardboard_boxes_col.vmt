@@ -1,0 +1,28 @@
+"VertexLitGeneric"
+{
+
+	"$model"		"1"
+
+	"$envmap" "env_cubemap"
+	//"$normalmapalphaenvmapmask" "1"
+	"$envmapfresnel" ".5"
+	"$envmaptint"	"[.03 .03 .03]"
+
+	//"$ambientocclusion"	"1"
+
+	"$baseTexture" 		"themask/SBMP/Container/Cardboards/cardboard_boxes_col"
+	"$translucent"		"0"
+	"$alphatest" 		"0"
+
+	"$bumpmap" 		"themask/SBMP/Container/Cardboards/cardboard_boxes_col_N"
+
+	"$phong" "1"
+	//"$phongexponent" "20"
+	"$phongexponenttexture" 	"themask/SBMP/Container/Cardboards/cardboard_boxes_col_S"
+	//"$phongwarptexture"		"themask/shared/fuel_Shine"
+	"$phongalbedotint" "1"
+	"$phongboost" "16" 
+	"$phongfresnelranges"	"[.04 .2 1.4]"
+
+
+}

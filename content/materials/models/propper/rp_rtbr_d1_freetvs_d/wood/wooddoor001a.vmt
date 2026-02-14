@@ -1,0 +1,10 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"wood/wooddoor001a"
+	"%keywords"		"c17downtown"
+	"$detail"		"detail\wood_detail_03"
+	"$detailscale"		"8.000000"
+	"$detailblendfactor"		"1.000000"
+	"$detailblendmode"		"0"
+	"$model"		"1"
+}

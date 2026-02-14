@@ -1,0 +1,27 @@
+"VertexlitGeneric"
+{
+	"$basetexture" "models/Scottie/EnyelArt/TJOCPack/Characters/shared/Endo"
+$bumpmap "models/Scottie/EnyelArt/TJOCPack/Characters/shared/metalbump"
+$phongexponenttexture "models/Scottie/EnyelArt/TJOCPack/Characters/shared\endospec"
+$phongwarptexture "white"
+
+$surfaceprop                              "plastic"
+
+
+$phong                                       "1"
+$phongexponent                        "0"
+$phongtint                                  "[1 1 1]"
+$color2 "[0 0 0]"
+$phongboost	                   "1"
+$basemapluminancephongmask "1"
+$phongalbedotint                        "1"
+$phongfresnelranges                  "[0.05 0.5 1]"
+$halflambert                                 "0"
+$diffuseexp                                  "1.5"
+$nocull                                         "1"
+
+$rimlight "1" 
+$rimlightexponent "0.5" 
+$rimlightboost "1" 
+$rimmask "1"
+}

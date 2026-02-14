@@ -1,0 +1,19 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "models/basement/T_Basement_Wall_1_DirtyBase_Color"
+$bumpmap "models/basement/T_Basement_Wall_1_DirtyNormal"
+$phongexponenttexture "models/basement/models/basement/T_Basement_Wall_1_DirtyRoughness"
+$surfaceprop metal
+$phong "1"
+$phongexponent "1.1"
+$phongboost "0.085"
+$phongfresnelranges "[0.05 0.5 1]"
+$phongalbedotint "1"
+$halflambert "1"
+$phongalbedotint "1"
+$nodecal "1"
+$model "1"
+$diffuseexp "1.5"
+$normalmapalphaenvmapmask   "1"
+$nocull 1
+}

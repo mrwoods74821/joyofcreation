@@ -1,0 +1,14 @@
+"VertexlitGeneric"
+{
+    "$basetexture" "models\whynotboi\tjocsm\creation\endo_d"
+    "$bumpmap" "models\whynotboi\tjocsm\endo\endo1_n"
+    "$nodecal" "1"
+
+    "$phong" "1"
+    "$phongboost"    "5.986979"
+
+    "$phongfresnelranges"    "[0.87 0.9 1]"
+
+    "$ambientocclusion"    "0.7"
+$nocull 1
+}

@@ -1,0 +1,8 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"Metal/metalstair002a"
+	"%keywords"		"c17downtown"
+	"$detail"		"FF_Detail/metal24d_detail"
+	"$detailscale"		"4"
+	"$model"		"1"
+}

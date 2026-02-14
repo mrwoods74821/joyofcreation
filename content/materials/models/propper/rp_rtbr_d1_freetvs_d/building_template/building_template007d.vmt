@@ -1,0 +1,16 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"Building_Template/Building_Template007d"
+	"$envmap"		"env_cubemap"
+	"$basealphaenvmapmask"		"1"
+	"$envmapcontrast"		"1"
+	"$envmapsaturation"		"1"
+	"$envmaptint"		"[ .75 .75 .75]"
+	"LightmappedGeneric_DX8"
+	{
+		"$envmaptint"		"[.25 .25 .25]"
+	}
+	"$detail"		"FF_Detail/korn_detail"
+	"$detailscale"		"5"
+	"$model"		"1"
+}

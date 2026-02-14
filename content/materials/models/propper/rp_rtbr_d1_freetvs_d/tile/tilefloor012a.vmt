@@ -1,0 +1,21 @@
+"VertexLitGeneric"
+{
+	"$baseTexture"		"Tile/tilefloor012a"
+	"%keywords"		"borealis"
+	"$envmap"		"env_cubemap"
+	"$normalmapalphaenvmapmask"		"1"
+	"$envmapcontrast"		"1"
+	"$envmapsaturation"		"1"
+	"$envmaptint"		"[ .25 .25 .25 ]"
+	"LightmappedGeneric_HDR_DX9"
+	{
+		"$envmaptint"		"[ .1 .1 .1 ]"
+	}
+	"LightmappedGeneric_DX9"
+	{
+		"$envmaptint"		"[ .1 .1 .1 ]"
+	}
+	"$detail"		"overlays/FF_macro15a"
+	"$detailscale"		"0.125000"
+	"$model"		"1"
+}

@@ -1,0 +1,37 @@
+"VertexLitGeneric"
+{
+
+	"$model"		"1"
+
+	//"$nocull"		"1"
+
+
+	//"$envmap" "env_cubemap"
+	//"$normalmapalphaenvmapmask" "1"
+	//"$envmapfresnel" ".4"
+	//"$envmaptint"	"[.1 .1 .1]"
+
+	"$baseTexture" 		"themask/SBMP/Furniture/Chairstuff/Motel_RoomChair_D"
+	"$translucent"		"0"
+	"$alphatest" 		"0"
+
+	"$bumpmap" 		"themask/SBMP/Furniture/Chairstuff/Motel_RoomChair_D_N"
+
+	//"$selfillum"		"0"
+	//"$selfillummask"	"path"
+	//"$selfillumtint"	"[1 1 1]"
+
+	"$phong" "1"
+	//"$phongexponent" "16"
+	"$phongexponenttexture" "themask/SBMP/Furniture/Chairstuff/Motel_RoomChair_D_S"
+	//"$phongwarptexture"	"themask/SBMP/shared/anisotropic"
+	"$phongalbedotint" "1"
+	"$phongboost" "4" 
+	"$phongfresnelranges"	"[.2 1 3]"
+
+	//"$detail" "themask/SBMP/shared/detail/detail_dirt6"
+	//$detailscale 4
+	//$detailblendfactor .8
+	//$detailblendmode 0
+
+}

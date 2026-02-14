@@ -1,0 +1,28 @@
+"VertexLitGeneric"
+{
+
+	"$model"		"1"
+
+
+	"$baseTexture" 		"themask/SBMP/Nature/F4_shared/vines01_d"
+	"$translucent"		"0"
+	"$alphatest" 		"1"
+	"$ambientocclusion"	"0"
+	"$allowalphatocoverage"	"0"
+
+	"$bumpmap" 			"themask/SBMP/Nature/F4_shared/vines01_d_N"
+
+	"$phong" "1"
+	//"$phongexponent" "16"
+	"$phongexponenttexture" "themask/SBMP/Nature/F4_shared/vines01_d_S"
+	//"$phongwarptexture"	"themask/SBMP/shared/anisotropic"
+	"$phongalbedotint" "1"
+	"$phongboost" "1" 
+	"$phongfresnelranges"	"[.1 1 4]"
+
+	//"$detail" "themask/SBMP/shared/detail/detail_rock2"
+	$detailscale 32
+	$detailblendfactor 1.2
+	$detailblendmode 0
+
+}

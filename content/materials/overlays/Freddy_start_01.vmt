@@ -1,0 +1,6 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "overlays/Freddy_start_01"
+	"$surfaceprop" "Concrete"
+	"$translucent" 1
+}

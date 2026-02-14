@@ -1,0 +1,10 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"brick/brickwall011a"
+	"%keywords"		"c17downtown"
+	"$detail"		"detail\noise_detail_01"
+	"$detailscale"		"7.740000"
+	"$detailblendfactor"		"0.800000"
+	"$detailblendmode"		"0"
+	"$model"		"1"
+}

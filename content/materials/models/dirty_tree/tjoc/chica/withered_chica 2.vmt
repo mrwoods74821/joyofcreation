@@ -1,0 +1,16 @@
+"vertexlitgeneric"
+{
+	"$basetexture" "models/Dirty_Tree/TJOC/Chica/Withered_Chica 2"
+	"$bumpmap"	"models\Dirty_Tree\TJOC\Shared\TJOC_Bump"
+	
+	$surfaceprop metal
+
+ 	"$phong" "1"
+	"$phongexponent" "30"
+	"$phongboost"	"10"
+	"$phongfresnelranges"	"[0.05 0.5 1]"
+	"$phongalbedotint" "1"
+
+$halflambert 1
+$diffuseexp 1.5
+}

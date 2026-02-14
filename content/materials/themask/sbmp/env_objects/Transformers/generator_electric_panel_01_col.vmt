@@ -1,0 +1,31 @@
+"VertexLitGeneric"
+{
+
+	"$model"		"1"
+
+	//"$envmap" "env_cubemap"
+	//"$normalmapalphaenvmapmask" "1"
+	//"$envmapfresnel" ".5"
+	//"$envmaptint"	"[.1 .1 .1]"
+
+	"$baseTexture" 		"themask/SBMP/Env_Objects/Transformers/generator_electric_panel_01_col"
+	"$translucent"		"0"
+	"$alphatest" 		"0"
+	"$ambientocclusion"	"1"
+
+	"$bumpmap" 		"themask/SBMP/Env_Objects/Transformers/generator_electric_panel_01_col_N"
+
+	"$phong" "1"
+	//"$phongexponent" "16"
+	"$phongexponenttexture" "themask/SBMP/Env_Objects/Transformers/generator_electric_panel_01_col_S"
+	"$phongwarptexture"		"themask/SBMP/shared/anisotropic"
+	"$phongalbedotint" "1"
+	"$phongboost" "5"
+	"$phongfresnelranges"	"[.2 .4 .5]"
+
+	"$detail" "themask/SBMP/Env_Objects/Transformers/generator_electric_panel_01_col_E"
+	$detailscale 1
+	$detailblendfactor .75
+	$detailblendmode 5
+
+}

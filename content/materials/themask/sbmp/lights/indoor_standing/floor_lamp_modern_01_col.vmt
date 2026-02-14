@@ -1,0 +1,33 @@
+"VertexLitGeneric"
+{
+
+	"$model"		"1"
+
+	"$envmap" "env_cubemap"
+	//"$normalmapalphaenvmapmask" "1"
+	"$envmapfresnel" ".5"
+	"$envmaptint"	"[.07 .07 .07]"
+	
+	//"$blendtintbybasealpha" 	"0"
+
+	"$baseTexture" 		"themask/SBMP/Lights/Indoor_standing/floor_lamp_modern_01_col"
+	"$translucent"		"0"
+	"$alphatest" 		"0"
+
+	"$bumpmap" 			"themask/SBMP/Lights/Indoor_standing/floor_lamp_modern_01_col_N"
+	
+	//"$lightwarptexture"	"themask/SBMP/shared/lightwarp_elchulus"
+
+	"$phong" "1"
+	//"$phongexponent" "16"
+	"$phongexponenttexture" "themask/SBMP/Lights/Indoor_standing/floor_lamp_modern_01_col_S"
+	"$phongwarptexture"		"themask/SBMP/shared/anisotropic"
+	"$phongalbedotint" "1"
+	"$phongboost" "3" 
+	"$phongfresnelranges"	"[.2 .4 .5]"
+	
+	//"$detail" "themask/SBMP/shared/detail/detail_bread2"
+	//$detailscale 16
+	//$detailblendfactor .75
+	//$detailblendmode 0
+}

@@ -1,0 +1,39 @@
+"VertexLitGeneric"
+{
+
+	"$model"		"1"
+
+	//"$nocull"		"1"
+
+
+	//"$envmap" "env_cubemap"
+	//"$normalmapalphaenvmapmask" "1"
+	//"$envmapfresnel" ".2"
+	//"$envmaptint"	"[.025 .025 .025]"
+
+	"$baseTexture" 		"themask/SBMP/Furniture/Deco/hms_potted_plant_leaves_dusty_col"
+	"$translucent"		"0"
+	"$alphatest" 		"1"
+	"$allowalphatocoverage"	"1"
+	"$ambientocclusion"	"0"
+
+	"$bumpmap" 			"themask/SBMP/Furniture/Deco/hms_potted_plant_leaves_dusty_col_N"
+
+	//"$selfillum"		"0"
+	//"$selfillummask"	"path"
+	//"$selfillumtint"	"[1 1 1]"
+
+	"$phong" "1"
+	//"$phongexponent" "256"
+	"$phongexponenttexture" "themask/SBMP/Furniture/Deco/hms_potted_plant_leaves_dusty_col_S"
+	//"$phongwarptexture"	"themask/SBMP/shared/anisotropic"
+	"$phongalbedotint" "1"
+	"$phongboost" "16" 
+	"$phongfresnelranges"	"[.2 1 3]"
+
+	//"$detail" "themask/SBMP/Furniture/Deco/hms_potted_plant_leaves_dusty_col"
+	//$detailscale 1
+	//$detailblendfactor 0
+	//$detailblendmode 0
+
+}

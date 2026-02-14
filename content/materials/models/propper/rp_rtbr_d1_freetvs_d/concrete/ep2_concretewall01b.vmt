@@ -1,0 +1,8 @@
+"VertexLitGeneric"
+{
+	"$baseTexture"		"concrete/ep2_concretewall01b"
+	"%keywords"		"outland"
+	"$detail"		"FF_Detail/sweden_detail"
+	"$detailscale"		"3"
+	"$model"		"1"
+}

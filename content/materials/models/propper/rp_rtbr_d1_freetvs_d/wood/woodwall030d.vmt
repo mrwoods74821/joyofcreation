@@ -1,0 +1,9 @@
+"VertexLitGeneric"
+{
+	"$baseTexture"		"wood/woodwall030d"
+	"$detail"		"detail\wood_detail_04"
+	"$detailscale"		"8.000000"
+	"$detailblendfactor"		"0.750000"
+	"$detailblendmode"		"0"
+	"$model"		"1"
+}

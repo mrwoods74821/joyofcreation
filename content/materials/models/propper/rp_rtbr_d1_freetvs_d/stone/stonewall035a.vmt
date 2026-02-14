@@ -1,0 +1,10 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"stone/stonewall035a"
+	"%keywords"		"c17downtown,wasteland"
+	"$detail"		"detail\rock_detail_01"
+	"$detailscale"		"3"
+	"$detailblendfactor"		"1.250000"
+	"$detailblendmode"		"0"
+	"$model"		"1"
+}

@@ -1,0 +1,8 @@
+"VertexLitGeneric"
+{
+	"$baseTexture"		"plaster/plasterwall053a"
+	"%keywords"		"ep2"
+	"$detail"		"FF_Detail/sweden_detail"
+	"$detailscale"		"3"
+	"$model"		"1"
+}

@@ -1,0 +1,10 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"metal/metaldoor017a"
+	"%keywords"		"c17downtown"
+	"$detail"		"detail\metal_detail_01"
+	"$detailscale"		"4.283000"
+	"$detailblendfactor"		"0.650000"
+	"$detailblendmode"		"0"
+	"$model"		"1"
+}

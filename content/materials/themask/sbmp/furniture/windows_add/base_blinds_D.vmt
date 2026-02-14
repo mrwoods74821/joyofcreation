@@ -1,0 +1,34 @@
+"VertexLitGeneric"
+{
+
+	"$model"		"1"
+
+	//"$nocull"		"0"
+
+
+	//"$envmap" "env_cubemap"
+	//"$normalmapalphaenvmapmask" "1"
+	//"$envmapfresnel" ".4"
+	//"$envmaptint"	"[.06 .06 .06]"
+
+	"$baseTexture" 		"themask/SBMP/Furniture/Windows_Add/base_blinds_D"
+	"$translucent"		"0"
+	"$alphatest" 		"0"
+	"$ambientocclusion"	"1"
+
+	"$bumpmap" 			"themask/SBMP/Furniture/Windows_Add/base_blinds_D_N"
+
+	"$phong" "1"
+	//"$phongexponent" "16"
+	"$phongexponenttexture" "themask/SBMP/Furniture/Windows_Add/base_blinds_D_S"
+	//"$phongwarptexture"	"themask/SBMP/shared/anisotropic"
+	"$phongalbedotint" "1"
+	"$phongboost" "16" 
+	"$phongfresnelranges"	"[.2 1 3]"
+
+	//"$detail" "themask/SBMP/Furniture/Windows_Add/base_blinds_D"
+	$detailscale 1
+	$detailblendfactor 0
+	$detailblendmode 0
+
+}

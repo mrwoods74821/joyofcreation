@@ -1,0 +1,8 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"Concrete/concretewall019a"
+	"%keywords"		"c17downtown"
+	"$detail"		"FF_Detail/plaster_detail"
+	"$detailscale"		"5"
+	"$model"		"1"
+}

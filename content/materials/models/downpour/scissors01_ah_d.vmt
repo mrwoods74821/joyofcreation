@@ -1,0 +1,5 @@
+"VertexLitGeneric"
+{
+	"$baseTexture" "models\downpour/Scissors01_ah_d"
+	"$bumpmap" "models\downpour/Scissors01_ah_n"
+}

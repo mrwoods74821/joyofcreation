@@ -1,0 +1,5 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "menutextures/to ensure no map break"
+	"$translucent" 1
+}

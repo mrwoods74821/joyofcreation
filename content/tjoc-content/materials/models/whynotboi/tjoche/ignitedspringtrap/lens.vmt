@@ -1,0 +1,15 @@
+"VertexlitGeneric"
+{
+    "$basetexture" "models\whynotboi\tjoche\ignitedspringtrap\lens_d"
+    "$bumpmap" "models\whynotboi\tjocsm\endo\shared_normal"
+    "$nodecal" "1"
+    "$translucent" "1"
+$color2 "[0.4 0.4 0.4]"
+    "$phong" "1"
+    "$phongboost"    "5.986979"
+
+    "$phongfresnelranges"    "[0.87 0.9 1]"
+
+    "$ambientocclusion"    "0.7"
+$nocull 1
+}

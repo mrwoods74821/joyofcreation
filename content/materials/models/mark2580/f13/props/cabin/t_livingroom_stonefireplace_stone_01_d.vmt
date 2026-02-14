@@ -1,0 +1,13 @@
+"VertexLitGeneric"
+{
+	"$baseTexture"          "models\mark2580\F13\Props\Cabin\T_LivingRoom_StoneFireplace_Stone_01_D"
+	"$bumpmap"              "models\mark2580\F13\Props\Cabin\T_LivingRoom_StoneFireplace_Stone_01_N"
+	
+	"$nocull" "1"
+	"$phong" "1"
+	"$phongboost" "0.1"
+	"$phongexponent" "15"
+	"$phongalbedotint" "1"
+	"$phongtint"                    "[.6 .8 1]"
+	"$phongfresnelranges"           "[1 2.5 7]"
+}

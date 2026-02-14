@@ -1,0 +1,34 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"Tile/tilewall009g"
+	"%keywords"		"c17downtown,c17sewers"
+	"$envmap"		"env_cubemap"
+	"$normalmapalphaenvmapmask"		"1"
+	"$envmapcontrast"		"1"
+	"$envmapsaturation"		"1"
+	"$envmaptint"		"[ .6 .6 .6 ]"
+	"LightmappedGeneric_DX8"
+	{
+		"$envmaptint"		"[.45 .45 .45]"
+	}
+	"$texscale"		"2"
+	"$bumpscale"		"2"
+	"$baseTextureOffset"		"[0.5 0.5]"
+	"$bumpTextureOffset"		"[0.5 0.5]"
+	"Proxies"
+	{
+		"TextureTransform"
+		{
+			"translateVar"		"$baseTextureOffset"
+			"scaleVar"		"$texscale"
+			"resultVar"		"$baseTextureTransform"
+		}
+		"TextureTransform"
+		{
+			"translateVar"		"$bumpTextureOffset"
+			"scaleVar"		"$bumpscale"
+			"resultVar"		"$bumptransform"
+		}
+	}
+	"$model"		"1"
+}

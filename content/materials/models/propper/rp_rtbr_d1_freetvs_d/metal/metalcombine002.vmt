@@ -1,0 +1,7 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"metal/metalcombine002"
+	"$detail"		"FF_Detail/gmetald_detail"
+	"$detailscale"		"2"
+	"$model"		"1"
+}

@@ -1,0 +1,37 @@
+"VertexLitGeneric"
+{
+
+	//"$ambientocclusion" 	"1"
+
+	"$envmap" "env_cubemap"
+	"$normalmapalphaenvmapmask" "1"
+	"$envmapfresnel" ".75"
+	"$envmaptint"	"[.24 .24 .24]"
+
+
+	"$baseTexture" 		"themask/SBMP/HFR_Shared/cardbox_kpa_diff"
+	"$translucent"		"1"
+	"$alphatest" 		"0"
+	"$ambientocclusion"	"1"
+
+	"$bumpmap" 			"themask/SBMP/HFR_Shared/cardbox_diff_N"
+	
+	//"$lightwarptexture"	"themask/SBMP/shared/lw_alu_4"
+
+	"$phong" "1"
+	//"$phongexponent" "8"
+	"$phongexponenttexture"		"themask/SBMP/HFR_Shared/cardbox_diff_S"
+	//"$phongexponenttexture"	"themask/SBMP/Shared/Phong_exp_B_030_C_098"
+	"$phongwarptexture" 		"themask/SBMP/shared/pw_polished"
+	"$phongalbedotint" "1"
+	"$phongboost" "32" 
+	"$phongfresnelranges"	"[.3 .4 .5]"
+	
+	//"$detail" "themask/SBMP/HFR_Shared/cardbox_diff"
+	$detailscale 1
+	$detailblendfactor 1
+	$detailblendmode 0
+
+	//"$color2"		"[.8 .8 .8]"
+
+}

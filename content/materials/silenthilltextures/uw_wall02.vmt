@@ -1,0 +1,10 @@
+"LightmappedGeneric"
+{
+	"$baseTexture" "SILENTHILLTEXTURES/uw_wall02"
+	"$surfaceprop" "concrete"
+        "$bumpmap" "SILENTHILLTEXTURES/uw_wall02_normal"
+
+		"$detail" "detail/concrete/concrete_10"
+		"$detailblendfactor" "1"
+		"$detailscale" "8.60"
+}

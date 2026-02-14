@@ -1,0 +1,27 @@
+"VertexlitGeneric"
+{
+	"$basetexture" "models/Basement/MM_GlassDirty"
+$bumpmap "models/Basement/Flat"
+$surfaceprop metal
+$color2 "1"
+$phong "1"
+$phongexponent "0"
+$phongboost "12.5"
+$phongfresnelranges "0.7"
+$phongalbedotint "1"
+$halflambert "1"
+$phongalbedotint "1"
+$basemapluminancephongmask "1"
+$basetexturetransform "1"
+$nodecal "1"
+$model "1"
+$diffuseexp "1.5"
+$nocull 1
+$emissiveBlendEnabled "1"
+$emissiveBlendTexture "models/Basement/MM_GlassDirty"
+$emissiveBlendBaseTexture "models/Basement/MM_GlassDirty"
+$emissiveBlendFlowTexture "models/Basement/MM_GlassDirty"
+$emissiveBlendTint "[1 1 1]"
+$emissiveBlendStrength "1"
+$emissiveBlendScrollVector "[0 0]"	
+}

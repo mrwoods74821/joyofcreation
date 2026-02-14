@@ -1,0 +1,17 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"Metal/metalwall031a"
+	"%keywords"		"c17industrial"
+	"$envmap"		"env_cubemap"
+	"$basealphaenvmapmask"		"1"
+	"$envmapcontrast"		"1"
+	"$envmapsaturation"		"1"
+	"$envmaptint"		"[ 0.3 0.3 0.3 ]"
+	"LightmappedGeneric_HDR_DX9"
+	{
+		"$envmaptint"		"[ .12 .12 .12]"
+	}
+	"$detail"		"FF_Detail/gmetal_detail6"
+	"$detailscale"		"2"
+	"$model"		"1"
+}

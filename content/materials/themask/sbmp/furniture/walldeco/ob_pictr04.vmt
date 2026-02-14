@@ -1,0 +1,21 @@
+"VertexLitGeneric"
+{
+
+	"$nocull"		"1"
+
+
+	"$baseTexture" 		"themask/SBMP/Furniture/WallDeco/ob_pictr04"
+	"$translucent"		"0"
+	"$alphatest" 		"0"
+
+	"$bumpmap" 		"themask/SBMP/Furniture/WallDeco/ob_pictr04_N"
+
+	"$phong" "1"
+	"$phongexponent" "16"
+	"$phongexponenttexture"	"themask/SBMP/shared/Phong_exp_B_030_C_080"
+	"$phongalbedotint" "1"
+	"$phongboost" "2" 
+	"$phongfresnelranges"	"[.2 1 2]"
+
+
+}

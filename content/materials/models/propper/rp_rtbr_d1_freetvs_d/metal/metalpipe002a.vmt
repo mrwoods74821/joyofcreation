@@ -1,0 +1,8 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"Metal/metalpipe002a"
+	"%keywords"		"c17industrial"
+	"$detail"		"FF_Detail/gmetald_detail"
+	"$detailscale"		"2"
+	"$model"		"1"
+}

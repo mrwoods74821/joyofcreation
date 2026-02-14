@@ -1,0 +1,7 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"Building_Template/Building_Template004h"
+	"$detail"		"FF_Detail/stone2l_detail"
+	"$detailscale"		"5"
+	"$model"		"1"
+}

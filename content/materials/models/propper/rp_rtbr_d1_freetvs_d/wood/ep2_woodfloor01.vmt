@@ -1,0 +1,16 @@
+"VertexLitGeneric"
+{
+	"$baseTexture"		"wood/ep2_woodfloor01"
+	"$texscale"		"2"
+	"$baseTextureOffset"		"[0.5 0.5]"
+	"Proxies"
+	{
+		"TextureTransform"
+		{
+			"translateVar"		"$baseTextureOffset"
+			"scaleVar"		"$texscale"
+			"resultVar"		"$baseTextureTransform"
+		}
+	}
+	"$model"		"1"
+}

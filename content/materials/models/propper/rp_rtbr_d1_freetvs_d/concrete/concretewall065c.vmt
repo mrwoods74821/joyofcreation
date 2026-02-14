@@ -1,0 +1,8 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"Concrete/concretewall065c"
+	"$detail"		"FF_Detail/sweden_detail"
+	"$detailscale"		"3"
+	"%keywords"		"airexchange"
+	"$model"		"1"
+}

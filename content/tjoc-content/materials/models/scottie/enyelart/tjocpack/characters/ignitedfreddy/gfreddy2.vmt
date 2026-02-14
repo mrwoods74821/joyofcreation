@@ -1,0 +1,21 @@
+"VertexlitGeneric"
+{
+	"$basetexture" "models/Scottie/EnyelArt/TJOCPack/Characters/IgnitedFreddy/gFreddy2"
+$bumpmap "models/Scottie/EnyelArt/TJOCPack/Characters/shared\SuitBump"
+
+$surfaceprop                              "plastic"
+
+
+
+$phong                                       "1"
+$phongexponent                        "0"
+$phongtint                                  "[25 25 25]"
+$phongboost	                   ".3"
+$phongalbedotint                        "1"
+$phongfresnelranges                  "[0.05 0.5 1]"
+$halflambert                                 "0"
+$diffuseexp                                  "1.5"
+$nocull                                         "1"
+
+}
+

@@ -1,0 +1,12 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"Concrete/concretewall004a"
+	"%keywords"		"c17sewers"
+	"LightmappedGeneric_DX9"
+	{
+		"$bumpmap"		"concrete/concretewall004a_normal"
+	}
+	"$detail"		"FF_Detail/sweden2_detail"
+	"$detailscale"		"3"
+	"$model"		"1"
+}

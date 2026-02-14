@@ -1,0 +1,19 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"Brick/brickwall014a"
+	"%keywords"		"c17downtown"
+	"$texscale"		"2"
+	"$baseTextureOffset"		"[0.5 0.5]"
+	"Proxies"
+	{
+		"TextureTransform"
+		{
+			"translateVar"		"$baseTextureOffset"
+			"scaleVar"		"$texscale"
+			"resultVar"		"$baseTextureTransform"
+		}
+	}
+	"$detail"		"overlays/FF_macro16b"
+	"$detailscale"		"0.100000"
+	"$model"		"1"
+}

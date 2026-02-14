@@ -1,0 +1,24 @@
+"VertexLitGeneric"
+{
+
+	"$model"		"1"
+
+	"$baseTexture" 		"themask/SBMP/Nature/Foliage_Creeper/T_BS_Foliage_ivy_01_D"
+	"$translucent"		"0"
+	"$alphatest" 		"1"
+	"$allowalphatocoverage"	"1"
+
+	"$ambientocclusion"	"0"
+
+	"$bumpmap" 		"themask/SBMP/Nature/Foliage_Creeper/T_BS_Foliage_ivy_01_D_Bump"
+
+	"$phong" "1"
+	"$phongexponent" "16"
+	"$phongexponenttexture" "themask/SBMP/shared/Phong_exp_B_030_C_080"
+	"$phongalbedotint" "1"
+	"$phongboost" "4"
+	"$phongfresnelranges""[.2 2.4 4]"
+
+
+
+}

@@ -1,0 +1,5 @@
+"VertexLitGeneric"
+{
+	"$baseTexture" "models\downpour/work_wood_ae"
+	"$bumpmap" "models\downpour/work_wood_ae_n"
+}

@@ -1,0 +1,49 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"Metal/metalwall072b"
+	"%keywords"		"combine"
+	"$envmap"		"env_cubemap"
+	"$envmaptint"		"[ .56 .56 .75 ]"
+	"$envmapcontrast"		"1"
+	"$envmapsaturation"		"1"
+	"LightmappedGeneric_HDR_DX9"
+	{
+		"$bumpmap"		"metal/metalwall072b_normal"
+		"$envmaptint"		"[ .09 .1 .12]"
+		"$normalmapalphaenvmapmask"		"1"
+	}
+	"LightmappedGeneric_DX9"
+	{
+		"$bumpmap"		"metal/metalwall072b_normal"
+		"$parallaxmap"		"Metal/metalwall072b_height"
+		"$parallaxmapscale"		"0.050000"
+		"$normalmapalphaenvmapmask"		"1"
+		"$envmaptint"		"[ .09 .1 .12]"
+	}
+	"LightmappedGeneric_DX8"
+	{
+		"$bumpmap"		"metal/metalwall072b_normal"
+		"$nodiffusebumplighting"		"1"
+		"$normalmapalphaenvmapmask"		"1"
+	}
+	"$texscale"		"2"
+	"$bumpscale"		"2"
+	"$baseTextureOffset"		"[0.5 0.5]"
+	"$bumpTextureOffset"		"[0.5 0.5]"
+	"Proxies"
+	{
+		"TextureTransform"
+		{
+			"translateVar"		"$baseTextureOffset"
+			"scaleVar"		"$texscale"
+			"resultVar"		"$baseTextureTransform"
+		}
+		"TextureTransform"
+		{
+			"translateVar"		"$bumpTextureOffset"
+			"scaleVar"		"$bumpscale"
+			"resultVar"		"$bumptransform"
+		}
+	}
+	"$model"		"1"
+}

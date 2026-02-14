@@ -1,0 +1,7 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "TJOC/glass_fancy_01"
+	"$surfaceprop" "Glass"
+	"$translucent" 1
+	"$bumpmap" "TJOC/glass_fancy_01_normal"
+}

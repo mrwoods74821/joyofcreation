@@ -1,0 +1,5 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "tjoc/t_basement_floor_3_base_color"
+	"$translucent" 1
+}

@@ -1,0 +1,31 @@
+"VertexLitGeneric"
+{
+
+	//"$ambientocclusion"	"1"
+
+	"$envmap" "env_cubemap"
+	//"$normalmapalphaenvmapmask" "1"
+	"$envmapfresnel" ".45"
+	"$envmaptint"	"[.1 .1 .1]"
+
+
+	"$baseTexture" 		"themask/SBMP/Furniture/Trash_Bins/greece_cafe_trashbin_col"
+	"$translucent"		"0"
+	"$alphatest" 		"0"
+
+	"$bumpmap" 			"themask/SBMP/Furniture/Trash_Bins/greece_cafe_trashbin_col_N"
+
+	"$phong" "1"
+	//"$phongexponent" "32"
+	"$phongexponenttexture" "themask/SBMP/Furniture/Trash_Bins/greece_cafe_trashbin_col_S"
+	"$phongwarptexture"		"themask/SBMP/shared/anisotropic"
+	"$phongalbedotint" "1"
+	"$phongboost" "3" 
+	"$phongfresnelranges"	"[.2 .4 .5]"
+
+	"$detail" "themask/SBMP/shared/detail/detail_metal6"
+	$detailscale 12
+	$detailblendfactor 1.4
+	$detailblendmode 0
+
+}

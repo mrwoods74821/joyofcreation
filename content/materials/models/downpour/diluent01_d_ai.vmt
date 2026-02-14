@@ -1,0 +1,11 @@
+"VertexLitGeneric"
+{
+	"$baseTexture" "models\downpour/diluent01_d_ai"
+	"$bumpmap" "models\downpour/diluent01_ai_n"
+
+	"$phong" "1"	
+	"$phongexponent" "35"
+	"$phongboost"	"0.8"
+	"$phongfresnelranges"	"[1 1 1]"
+
+}

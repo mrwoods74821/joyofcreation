@@ -1,0 +1,29 @@
+"VertexLitGeneric"
+{
+
+	//"$ambientocclusion"	"0"
+
+
+	"$baseTexture" 		"themask/SBMP/Nature/Trees_Pines/LV_Veolan_Tree_PineTreeBark_D"
+	"$alphatest" 		"0"
+	"$allowalphatocoverage"	"0"
+	"$translucent"		"0"
+
+
+	"$bumpmap" 		"themask/SBMP/Nature/Trees_Pines/LV_Veolan_Tree_PineTreeBark_D_N"
+
+	"$phong" "1"
+	"$phongexponent" "12"
+	"$phongexponenttexture" "themask/SBMP/shared/Phong_exp_B_030_C_098"
+	"$phongalbedotint" "1"
+	"$phongboost" "16"
+	"$phongfresnelranges""[.3 3 6]"
+
+	//"$color2"		"[1.9 1.9 1.9]"
+
+	"$detail" "themask/SBMP/shared/detail/detail_rock"
+	$detailscale 5
+	$detailblendfactor 1.4
+	$detailblendmode 0
+
+}

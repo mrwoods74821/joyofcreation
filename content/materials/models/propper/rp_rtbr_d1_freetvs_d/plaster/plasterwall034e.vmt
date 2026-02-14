@@ -1,0 +1,30 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"Plaster/plasterwall034e"
+	"%keywords"		"c17downtown"
+	"$envmap"		"env_cubemap"
+	"$normalmapalphaenvmapmask"		"1"
+	"$envmapcontrast"		"1"
+	"$envmapsaturation"		"1"
+	"$envmaptint"		"[ .25 .25 .25 ]"
+	"$texscale"		"2"
+	"$bumpscale"		"2"
+	"$baseTextureOffset"		"[0.5 0.5]"
+	"$bumpTextureOffset"		"[0.5 0.5]"
+	"Proxies"
+	{
+		"TextureTransform"
+		{
+			"translateVar"		"$baseTextureOffset"
+			"scaleVar"		"$texscale"
+			"resultVar"		"$baseTextureTransform"
+		}
+		"TextureTransform"
+		{
+			"translateVar"		"$bumpTextureOffset"
+			"scaleVar"		"$bumpscale"
+			"resultVar"		"$bumptransform"
+		}
+	}
+	"$model"		"1"
+}

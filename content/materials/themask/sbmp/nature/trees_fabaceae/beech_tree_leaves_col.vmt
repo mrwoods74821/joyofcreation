@@ -1,0 +1,29 @@
+"VertexLitGeneric"
+{
+
+	"$ambientocclusion"	"0"
+
+
+	"$baseTexture" 			"themask/SBMP/Nature/Trees_Fabaceae/beech_tree_leaves_col"
+	"$alphatest" 			"1"
+	"$allowalphatocoverage"	"0"
+	"$translucent"			"0"
+
+
+	"$bumpmap" 				"themask/SBMP/Nature/Trees_Fabaceae/beech_tree_leaves_col_N"
+
+	"$phong" "1"
+	"$phongexponent" "16"
+	"$phongexponenttexture" "themask/SBMP/Nature/Trees_Fabaceae/beech_tree_leaves_col_S"
+	"$phongwarptexture"		"themask/SBMP/shared/anisotropic"
+	"$phongalbedotint" "1"
+	"$phongboost" "1"
+	"$phongfresnelranges""[.2 .4 .5]"
+
+	//"$detail" "themask/SBMP/shared/detail/detail_dirt5"
+	$detailscale 3
+	$detailblendfactor 1.6
+	$detailblendmode 0
+
+
+}

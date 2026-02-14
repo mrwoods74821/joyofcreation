@@ -1,0 +1,5 @@
+"VertexLitGeneric"
+{
+	"$basetexture" "Models/ptejack/props/clock/wall_clock_anim"
+	"$nocull" "1" 
+}

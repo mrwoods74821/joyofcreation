@@ -1,0 +1,21 @@
+"VertexLitGeneric"
+{
+
+	"$model"		"1"
+
+
+	"$baseTexture" 		"themask/SBMP/Furniture/Walldeco/LV_Siraka_Object_Frame_D"
+	"$translucent"		"0"
+	"$alphatest" 		"0"
+
+	"$bumpmap" 		"themask/SBMP/Furniture/Walldeco/LV_Siraka_Object_Frame_D_N"
+
+	"$phong" "1"
+	//"$phongexponent" "32"
+	"$phongexponenttexture" "themask/SBMP/Furniture/Walldeco/LV_Siraka_Object_Frame_D_S"
+	"$phongalbedotint" "1"
+	"$phongboost" "80" 
+	"$phongfresnelranges"	"[.02 .1 .24]"
+
+
+}

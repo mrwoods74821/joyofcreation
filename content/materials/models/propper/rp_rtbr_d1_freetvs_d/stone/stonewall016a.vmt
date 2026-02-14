@@ -1,0 +1,10 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"Stone/stonewall016a"
+	"%keywords"		"c17downtown"
+	"$parallaxmap"		"stone/stonewall016a_height"
+	"$parallaxmapscale"		"0.025000"
+	"$detail"		"FF_Detail/sweden2_detail"
+	"$detailscale"		"3"
+	"$model"		"1"
+}

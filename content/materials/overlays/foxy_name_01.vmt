@@ -1,0 +1,6 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "overlays/foxy_name_01"
+	"$surfaceprop" "Concrete"
+	"$translucent" 1
+}

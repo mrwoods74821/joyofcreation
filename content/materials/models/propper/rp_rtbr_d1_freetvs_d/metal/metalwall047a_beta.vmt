@@ -1,0 +1,15 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"metal/metalwall047a_beta"
+	"%keywords"		"c17industrial"
+	"$envmaptint"		"[ 0.9 0.9 0.9 ]"
+	"$envmap"		"env_cubemap"
+	"$normalmapalphaenvmapmask"		"1"
+	"$envmapcontrast"		"1"
+	"$envmapsaturation"		"0.250000"
+	"$detail"		"detail\metal_detail_01"
+	"$detailscale"		"4.283000"
+	"$detailblendfactor"		"0.800000"
+	"$detailblendmode"		"0"
+	"$model"		"1"
+}

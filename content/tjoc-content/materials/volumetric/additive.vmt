@@ -1,0 +1,4 @@
+UnlitGeneric {
+	$additive 1
+	$basetexture "volumetric_cloud01"
+}

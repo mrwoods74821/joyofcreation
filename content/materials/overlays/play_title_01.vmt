@@ -1,0 +1,6 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "overlays/play_title_01"
+	"$surfaceprop" "Concrete"
+	"$translucent" 1
+}

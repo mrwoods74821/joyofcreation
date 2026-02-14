@@ -1,0 +1,24 @@
+screenspace_general
+{
+	$pixshader "SMAABlendingWeight_ps30"
+	$vertexshader "SMAABlendingWeight_vs30"
+
+	$basetexture "_rt_SMAAEdgeDetection"
+	$texture1    "shaders/AreaTexDX10"
+	$texture2    "shaders/SearchTex"
+
+	$writealpha 1
+
+	$vertexcolor 1
+	$ignorez        1
+	$fix_fb         32768
+	"<dx90"
+	{
+		$no_draw 1
+	}
+	
+	$copyalpha                 1
+	$linearread_texture1	   1
+	$linearread_texture2	   1
+}
+

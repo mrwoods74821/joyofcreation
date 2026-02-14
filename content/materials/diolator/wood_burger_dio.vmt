@@ -1,0 +1,14 @@
+LightmappedGeneric
+{
+	$surfaceprop plaster
+	$basetexture "diolator/wood_burger_dio"
+	$bumpmap "diolator/wood_burger_n"
+	
+	$envmap "env_cubemap"
+	$normalmapalphaenvmapmask  "1"
+	$envmaptint "0.2" 
+
+	"$detail" "detail/wood/wood03h"
+	"$detailblendfactor" "0.9"
+	"$detailscale" "8.60"
+}

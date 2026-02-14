@@ -1,0 +1,24 @@
+"VertexlitGeneric"
+{
+	"$basetexture" "models/Scottie/EnyelArt/TJOCPack/Characters/shared/shadeless"
+$bumpmap "models/Scottie/EnyelArt/TJOCPack/Characters/shared\Flat"
+$phongwarptexture "models/Scottie/EnyelArt/TJOCPack/Characters/shared\blue"
+
+
+$surfaceprop                              "plastic"
+
+
+$phong                                       "1"
+$phongexponent                        "0"
+$phongboost	                   "5"
+$phongalbedotint                        "1"
+$phongfresnelranges                  "[0.05 0.5 1]"
+$halflambert                                 "0"
+$diffuseexp                                  "1.5"
+$nocull                                         "1"
+
+$rimlight "1" 
+$rimlightexponent "0.5" 
+$rimlightboost "1" 
+$rimmask "1"
+}

@@ -1,0 +1,14 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"Building_Template/Building_Template007d_beta"
+	"$envmap"		"env_cubemap"
+	"$normalmapalphaenvmapmask"		"1"
+	"$envmapcontrast"		"1"
+	"$envmapsaturation"		"1"
+	"$envmaptint"		"[ .5 .5 .5]"
+	"$detail"		"detail\plaster_detail_01"
+	"$detailscale"		"8.283000"
+	"$detailblendfactor"		"1.200000"
+	"$detailblendmode"		"0"
+	"$model"		"1"
+}

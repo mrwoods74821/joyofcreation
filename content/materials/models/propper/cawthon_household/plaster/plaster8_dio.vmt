@@ -1,0 +1,9 @@
+"VertexLitGeneric"
+{
+	"$baseTexture"		"plaster/plaster8_dio"
+	"$normalmapalphaenvmapmask"		"1"
+	"$detail"		"detail/default/surface_02"
+	"$detailblendfactor"		"0.500000"
+	"$detailscale"		"10.000000"
+	"$model"		"1"
+}

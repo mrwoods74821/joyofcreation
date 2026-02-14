@@ -1,0 +1,25 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "hw2\breakerroom\t_floor_01_d"
+	"$bumpmap" "hw2\breakerroom\t_floor_01_n"
+
+	"$phongexponenttexture" "hw2\breakerroom\t_floor_01_r"
+
+	"$blendTintByBaseAlpha"	"1"
+
+	"$phong" "1"
+	"$phongboost"	"0.9934895"
+
+	"$phongfresnelranges"	"[0.1 0.23 0.945]"
+
+	"$phongdisablehalflambert"	"1"
+                   
+
+$ambientocclusion 1
+
+
+
+$halflambert 0
+$diffuseexp 1.5
+}
+

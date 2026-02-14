@@ -1,0 +1,29 @@
+"VertexLitGeneric"
+{
+
+	//"$ambientocclusion"	"0"
+
+
+	"$baseTexture" 		"themask/SBMP/Nature/Trees_Evergreen/LV_BlackForest_Tree_CedarBark_D_NWCNIK"
+	"$alphatest" 		"0"
+	"$allowalphatocoverage"	"0"
+	"$translucent"		"0"
+
+
+	"$bumpmap" 		"themask/SBMP/Nature/Trees_Evergreen/LV_BlackForest_Tree_CedarBark_D_NWCNIK_N"
+
+	"$phong" "1"
+	"$phongexponent" "12"
+	"$phongexponenttexture" "themask/SBMP/shared/Phong_exp_B_030_C_092"
+	"$phongalbedotint" "1"
+	"$phongboost" "4"
+	"$phongfresnelranges""[.2 3 6]"
+
+	//"$color2"		"[1.9 1.9 1.9]"
+
+	"$detail" "themask/SBMP/shared/detail/detail_rock"
+	$detailscale 8
+	$detailblendfactor 1.4
+	$detailblendmode 0
+
+}

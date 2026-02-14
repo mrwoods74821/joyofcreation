@@ -1,0 +1,42 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"concrete\concretefloor033a"
+	"%keywords"		"c17downtown"
+	"$envmap"		"env_cubemap"
+	"$envmapsaturation"		"1"
+	"$envmapcontrast"		"1"
+	"$envmaptint"		"[ .6 .6 .6 ]"
+	"$normalmapalphaenvmapmask"		"1"
+	"LightmappedGeneric_DX9"
+	{
+		"$envmapsaturation"		"1"
+		"$envmapcontrast"		"1"
+		"$envmaptint"		"[ .6 .6 .6 ]"
+	}
+	"lightmappedgeneric_HDR_dx9"
+	{
+		"$envmaptint"		"[.20 .20 .20]"
+		"$envmapsaturation"		"1"
+		"$envmapcontrast"		"1"
+	}
+	"$texscale"		"2"
+	"$bumpscale"		"2"
+	"$baseTextureOffset"		"[0.5 0.5]"
+	"$bumpTextureOffset"		"[0.5 0.5]"
+	"Proxies"
+	{
+		"TextureTransform"
+		{
+			"translateVar"		"$baseTextureOffset"
+			"scaleVar"		"$texscale"
+			"resultVar"		"$baseTextureTransform"
+		}
+		"TextureTransform"
+		{
+			"translateVar"		"$bumpTextureOffset"
+			"scaleVar"		"$bumpscale"
+			"resultVar"		"$bumptransform"
+		}
+	}
+	"$model"		"1"
+}

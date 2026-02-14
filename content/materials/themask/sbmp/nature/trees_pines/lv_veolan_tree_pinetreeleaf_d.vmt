@@ -1,0 +1,26 @@
+"VertexLitGeneric"
+{
+
+	"$ambientocclusion"	"0"
+
+
+	"$baseTexture" 		"themask/SBMP/Nature/Trees_Pines/LV_Veolan_Tree_PineTreeLeaf_D"
+	"$alphatest" 		"1"
+	"$allowalphatocoverage"	"1"
+	"$translucent"		"0"
+
+
+	"$bumpmap" 		"themask/SBMP/Nature/Trees_Pines/LV_Veolan_Tree_PineTreeLeaf_D_N"
+
+	"$phong" "1"
+	"$phongexponent" "18"
+	"$phongexponenttexture" "themask/SBMP/shared/Phong_exp_B_030_C_096"
+	"$phongalbedotint" "1"
+	"$phongboost" "8"
+	"$phongfresnelranges""[.3 3 6]"
+
+	//"$color2"		"[1.8 1.8 1.8]"
+
+
+
+}

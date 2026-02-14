@@ -1,0 +1,8 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"Metal/metalwall025a"
+	"$detail"		"FF_Detail/metal7_detail"
+	"$detailscale"		"4"
+	"%keywords"		"c17industrial,wasteland"
+	"$model"		"1"
+}

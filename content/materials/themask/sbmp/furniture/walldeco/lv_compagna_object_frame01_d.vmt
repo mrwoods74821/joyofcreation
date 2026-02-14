@@ -1,0 +1,20 @@
+"VertexLitGeneric"
+{
+
+	"$model"		"1"
+
+
+	"$baseTexture" 		"themask/SBMP/Furniture/Walldeco/LV_Compagna_Object_Frame01_D"
+	"$translucent"		"0"
+	"$alphatest" 		"0"
+
+	"$bumpmap" 		"themask/SBMP/Furniture/Walldeco/LV_Compagna_Object_Frame01_D_N"
+
+	"$phong" "1"
+	"$phongexponent" "20"
+	"$phongexponenttexture" "themask/SBMP/shared/Phong_exp_B_030_C_094"
+	"$phongalbedotint" "1"
+	"$phongboost" "18" 
+	"$phongfresnelranges"	"[.03 .12 .24]"
+
+}

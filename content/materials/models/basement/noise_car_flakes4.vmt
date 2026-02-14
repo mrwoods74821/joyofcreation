@@ -1,0 +1,10 @@
+"VertexlitGeneric"
+{
+   "$basetexture""models/basement/noise_car_Flakes4""Proxies"
+   {
+      "AnimatedTexture"
+      {
+         "animatedtexturevar""$basetexture""animatedtextureframenumvar""$frame""animatedtextureframerate""25"
+      }
+   }
+}

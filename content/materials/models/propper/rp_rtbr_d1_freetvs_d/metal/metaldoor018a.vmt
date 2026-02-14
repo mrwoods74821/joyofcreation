@@ -1,0 +1,13 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"Metal/metaldoor018a"
+	"%keywords"		"c17industrial"
+	"$envmap"		"env_cubemap"
+	"$normalmapalphaenvmapmask"		"1"
+	"$envmapcontrast"		"1"
+	"$envmapsaturation"		"1"
+	"$envmaptint"		"[ .25 .25 .25 ]"
+	"$detail"		"FF_Detail/metal_detail"
+	"$detailscale"		"3"
+	"$model"		"1"
+}

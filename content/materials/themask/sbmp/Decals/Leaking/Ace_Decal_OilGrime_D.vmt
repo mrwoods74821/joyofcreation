@@ -1,0 +1,29 @@
+"VertexLitGeneric"
+{
+
+	"$baseTexture" 		"themask/SBMP/Decals/Leaking/Ace_Decal_OilGrime_D"
+	"$translucent"		"1"
+	"$alphatest" 		"0"
+
+	"$ambientocclusion"	"0"
+
+	"$bumpmap" 			"themask/SBMP/Decals/Leaking/Ace_Decal_OilGrime_D_N"
+
+	//"$selfillum"		"1"
+	//"$selfillummask"	"path"
+	//"$selfillumtint"	"[1.3 1.2 1.1]"
+
+	"$phong" "1"
+	"$phongexponent" "16"
+	"$phongexponenttexture" 	"themask/SBMP/shared/Phong_exp_B_030_C_064"
+	//"$phongwarptexture"		"path"
+	"$phongalbedotint" "1"
+	"$phongboost" "16" 
+	"$phongfresnelranges"	"[.1 .8 2]"
+
+	"$detail" "themask/SBMP/shared/detail/detail_dirt4"
+	$detailscale 4
+	$detailblendfactor 1
+	$detailblendmode 0
+
+}

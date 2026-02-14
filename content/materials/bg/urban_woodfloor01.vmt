@@ -1,0 +1,17 @@
+LightmappedGeneric
+{
+$baseTexture "bg/urban_woodfloor01"
+$bumpmap "bg/urban_woodfloor01_ssbump"
+$ssbump 1
+$envmap env_cubemap
+$normalmapalphaenvmapmask 1
+$envmaptint "[ .15 .15 .15 ]"
+$surfaceprop wood
+
+        "$detail" "detail\dt_wood1"
+	"$detailscale" "6.283"
+	"$detailblendfactor" 0.7
+	"$detailblendmode" 0
+
+"%keywords" "AS"
+}

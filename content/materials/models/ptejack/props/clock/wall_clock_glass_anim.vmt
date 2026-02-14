@@ -1,0 +1,9 @@
+"VertexLitGeneric"
+{
+	"$basetexture"	"models/ptejack/props/clock/wall_clock_glass_anim"
+	"$translucent"	1
+	"$nocull" "1"
+	"$envmap" "env_cubemap"
+	"$envmaptint" "[.6 .6 .7]"
+	"$surfaceprop" "glass"
+}

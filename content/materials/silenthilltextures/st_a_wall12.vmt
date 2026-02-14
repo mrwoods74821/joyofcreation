@@ -1,0 +1,5 @@
+"LightmappedGeneric"
+{
+	$baseTexture "SILENTHILLTEXTURES/st_a_wall12"
+	"$surfaceprop" "Concrete"
+}

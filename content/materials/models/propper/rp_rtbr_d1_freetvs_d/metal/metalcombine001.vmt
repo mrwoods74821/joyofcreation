@@ -1,0 +1,31 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"Metal/metalcombine001"
+	"%keywords"		"combine"
+	"$nodiffusebumplighting"		"1"
+	"$envmaptint"		"[ .56 .67 .75 ]"
+	"$envmap"		"env_cubemap"
+	"$normalmapalphaenvmapmask"		"1"
+	"$envmapcontrast"		"1"
+	"$envmapsaturation"		"1"
+	"$texscale"		"2"
+	"$bumpscale"		"2"
+	"$baseTextureOffset"		"[0.5 0.5]"
+	"$bumpTextureOffset"		"[0.5 0.5]"
+	"Proxies"
+	{
+		"TextureTransform"
+		{
+			"translateVar"		"$baseTextureOffset"
+			"scaleVar"		"$texscale"
+			"resultVar"		"$baseTextureTransform"
+		}
+		"TextureTransform"
+		{
+			"translateVar"		"$bumpTextureOffset"
+			"scaleVar"		"$bumpscale"
+			"resultVar"		"$bumptransform"
+		}
+	}
+	"$model"		"1"
+}

@@ -1,0 +1,26 @@
+"VertexLitGeneric"
+{
+
+	"$model"		"1"
+
+
+	"$baseTexture" 		"themask/SBMP/Container/Cardboards/T_Mine_CardboardKit_D"
+	"$translucent"		"0"
+	"$alphatest" 		"0"
+
+	"$bumpmap" 			"themask/SBMP/Container/Cardboards/T_Mine_CardboardKit_D_N"
+
+	"$phong" "1"
+	//"$phongexponent" "12"
+	"$phongexponenttexture" 	"themask/SBMP/Container/Cardboards/T_Mine_CardboardKit_D_S"
+	//"$phongwarptexture"		"themask/shared/fuel_Shine"
+	"$phongalbedotint" "1"
+	"$phongboost" "8" 
+	"$phongfresnelranges"	"[.2 1 3]"
+
+	//"$detail" "themask/shared/detail/detail_dirt7"
+	//$detailscale 2
+	//$detailblendfactor .6
+	//$detailblendmode 0
+
+}

@@ -1,0 +1,9 @@
+"LightmappedGeneric"
+{
+
+	"$basetexture"	"Blaze\fazbearsfright\BlackBase"
+	"$bumpmap"	"Blaze\fazbearsfright\BlackN"
+
+	"$color"	"0.5"
+	"$ambientocclusion"	"0"
+}

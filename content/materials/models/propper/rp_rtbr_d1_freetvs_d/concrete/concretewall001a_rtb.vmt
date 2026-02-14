@@ -1,0 +1,10 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"concrete/concretewall001a_rtb"
+	"$detail"		"detail/concrete_detail_04"
+	"$detailscale"		"4"
+	"$detailblendfactor"		"0.750000"
+	"$detailblendmode"		"0"
+	"%keywords"		"c17downtown"
+	"$model"		"1"
+}

@@ -1,0 +1,8 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"Stone/stonewall006a"
+	"%keywords"		"c17downtown"
+	"$detail"		"FF_Detail/sweden_detail"
+	"$detailscale"		"3"
+	"$model"		"1"
+}

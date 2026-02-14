@@ -1,0 +1,12 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"Vehicle/metaltrain001c"
+	"$envmap"		"env_cubemap"
+	"$normalmapalphaenvmapmask"		"1"
+	"$envmapcontrast"		"1"
+	"$envmapsaturation"		"1"
+	"$envmaptint"		"[ .86 .86 .86 ]"
+	"$detail"		"FF_Detail/gmetal_detail6"
+	"$detailscale"		"2"
+	"$model"		"1"
+}

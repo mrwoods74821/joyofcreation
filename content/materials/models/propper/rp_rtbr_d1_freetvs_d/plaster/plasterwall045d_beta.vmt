@@ -1,0 +1,10 @@
+"VertexLitGeneric"
+{
+	"$baseTexture"		"plaster/plasterwall045d_beta"
+	"%keywords"		"c17skyscraper"
+	"$detail"		"detail\plaster_detail_01"
+	"$detailscale"		"6.783000"
+	"$detailblendfactor"		"0.800000"
+	"$detailblendmode"		"0"
+	"$model"		"1"
+}

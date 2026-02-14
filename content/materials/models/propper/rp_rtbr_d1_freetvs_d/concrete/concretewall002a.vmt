@@ -1,0 +1,17 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"Concrete/concretewall002a"
+	"%keywords"		"c17sewers,wasteland"
+	"$texscale"		"2"
+	"$baseTextureOffset"		"[0.5 0.5]"
+	"Proxies"
+	{
+		"TextureTransform"
+		{
+			"translateVar"		"$baseTextureOffset"
+			"scaleVar"		"$texscale"
+			"resultVar"		"$baseTextureTransform"
+		}
+	}
+	"$model"		"1"
+}

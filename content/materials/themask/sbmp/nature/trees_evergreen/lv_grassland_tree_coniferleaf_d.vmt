@@ -1,0 +1,25 @@
+"VertexLitGeneric"
+{
+
+	"$ambientocclusion"	"0"
+
+
+	"$baseTexture" 		"themask/SBMP/Nature/Trees_Evergreen/LV_GrassLand_Tree_ConiferLeaf_D"
+	"$alphatest" 		"1"
+	"$allowalphatocoverage"	"1"
+	"$translucent"		"0"
+
+
+	"$bumpmap" 		"themask/SBMP/Nature/Trees_Evergreen/LV_GrassLand_Tree_ConiferLeaf_D_N"
+
+	"$phong" "1"
+	"$phongexponent" "18"
+	"$phongexponenttexture" "themask/SBMP/shared/Phong_exp_B_030_C_098"
+	"$phongalbedotint" "1"
+	"$phongboost" "6"
+	"$phongfresnelranges""[.25 3 6]"
+
+	//"$color2"		"[1.75 1.75 1.75]"
+
+
+}

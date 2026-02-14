@@ -1,0 +1,23 @@
+"VertexlitGeneric"
+{
+    "$basetexture" "models\whynotboi\tjoche\ignitedspringtrap\body_d"
+    "$bumpmap" "models\whynotboi\tjoche\ignitedspringtrap\body_n"
+
+    "$phongexponent" "50"
+
+    "$blendTintByBaseAlpha"    "1"
+    $color2 "[0 1.3 0]"
+    "$phong" "1"
+    "$phongboost"    "5"
+
+    "$phongfresnelranges"    "[0.1 0.23 0.945]"
+    $phongtint "[.75 .85 1.3]"
+    "$phongdisablehalflambert"    "1"
+
+    "$envmap" "models\cubemaps\fallout4cube_dithered_grey"
+    "$normalmapalphaenvmapmask"        "1"
+    "$envmapfresnel"    "1"
+
+    "$envmaptint"        0
+$nocull 1
+}

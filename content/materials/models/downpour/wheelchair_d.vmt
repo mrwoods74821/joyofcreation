@@ -1,0 +1,10 @@
+"VertexLitGeneric"
+{
+	"$baseTexture" "models\downpour/wheelchair_d"
+//	"$bumpmap" "models\downpour/wheelchair_n"
+
+	$envmap "env_cubemap"
+	$envmapmask "models\downpour/wheelchair_exp"
+	$envmaptint "0.7"
+
+}

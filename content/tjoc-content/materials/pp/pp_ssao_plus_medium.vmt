@@ -1,0 +1,19 @@
+screenspace_general
+{
+	$pixshader 			"ssao_plus_medium_ps30"
+	$vertexshader 		"pp_vs30"
+
+	$basetexture 			"_rt_WPDepth"
+	$texture1 			"_rt_NormalsTangents"
+	$texture2			"_rt_BumpFog"
+
+	$writealpha 			1
+	$copyalpha 			1
+
+	$ignorez 			1
+	"$no_fullbright" 		1
+	"<dx90"
+	{
+		$no_draw 1
+	}
+}

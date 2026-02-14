@@ -1,0 +1,27 @@
+"VertexlitGeneric"
+{
+	"$basetexture" "models/basement/T_Basement_06_Bonnie_1"
+$bumpmap "models/Basement/Flat"
+$surfaceprop metal
+$color2 "1"
+$phong "1"
+$phongexponent "0"
+$phongboost "12.5"
+$phongfresnelranges "0.7"
+$phongalbedotint "1"
+$halflambert "1"
+$phongalbedotint "1"
+$basemapluminancephongmask "1"
+$basetexturetransform "1"
+$nodecal "1"
+$model "1"
+$diffuseexp "1.5"
+$nocull 1	
+$emissiveBlendEnabled "1"
+$emissiveBlendTexture "models/basement/White"
+$emissiveBlendBaseTexture "models/basement/T_Basement_06_Bonnie_1"
+$emissiveBlendFlowTexture "models/basement/White"
+$emissiveBlendTint "[1 1 1]"
+$emissiveBlendStrength "1"
+$emissiveBlendScrollVector "[0 0]"
+}

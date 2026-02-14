@@ -1,0 +1,10 @@
+"VertexLitGeneric"
+{
+	"$basetexture"		"concrete/concretewall011d"
+	"$detail"		"detail\noise_detail_01"
+	"$detailscale"		"7.345000"
+	"$detailblendfactor"		"0.600000"
+	"$detailblendmode"		"0"
+	"%keywords"		"airexchange,c17industrial"
+	"$model"		"1"
+}

@@ -1,0 +1,25 @@
+"VertexLitGeneric"
+{
+
+	"$nocull"		"0"
+
+
+	"$baseTexture" 		"themask/SBMP/Furniture/Bookstuff/tx_books_shelf_02_d"
+	"$translucent"		"0"
+	"$alphatest" 		"0"
+
+	"$bumpmap" 		"themask/SBMP/Furniture/Bookstuff/tx_books_shelf_02_d_N"
+
+	"$phong" "1"
+	"$phongexponent" "24"
+	"$phongexponenttexture"	"themask/SBMP/shared/Phong_exp_B_030_C_068"
+	"$phongalbedotint" "1"
+	"$phongboost" "3" 
+	"$phongfresnelranges"	"[.2 1 2]"
+
+	//"$detail" "themask/shared/detail/detail_Leather"
+	$detailscale 10
+	$detailblendfactor .6
+	$detailblendmode 0
+
+}

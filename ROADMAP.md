@@ -164,4 +164,4 @@ A custom Garry's Mod gamemode recreating the mechanics of "The Joy of Creation".
 - [ ] Fix spawning facing the wrong direction (should be center)
 - [x] Fix Freddy not moving when chasing
 - [x] Fix freddy not following navmesh
-- [ ] Fix Freddy teleporting when chasing instead of running normally
+- [x] Fix Freddy teleporting when chasing instead of running normally

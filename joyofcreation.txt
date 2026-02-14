@@ -1,0 +1,6 @@
+"joyofcreation"
+{
+	"base"		"base"
+	"title"		"The Joy of Creation"
+	"menusystem"	"1"
+}

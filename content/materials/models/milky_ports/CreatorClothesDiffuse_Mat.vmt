@@ -1,0 +1,5 @@
+"VertexlitGeneric"
+{
+	"$basetexture" "models\milky_ports\CreatorClothesDiffuse"
+	"$bumpmap" "models\milky_ports\CreatorClothesNormal"
+}

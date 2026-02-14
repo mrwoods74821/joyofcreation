@@ -101,7 +101,7 @@ local function UnlockAI(ent)
     
     -- Restore movement and collision to defaults from NPC script
     ent:SetModelScale(1.15) -- Default scale
-    ent:SetMoveType(MOVETYPE_STEP) -- Default move type
+    ent:SetMoveType(MOVETYPE_NONE) -- NextBot default is better than MOVETYPE_STEP
     ent:SetNotSolid(false)
     ent:SetCollisionGroup(COLLISION_GROUP_NPC) -- Default collision group
     ent:SetCustomCollisionCheck(true) -- CRITICAL for ShouldCollide hook

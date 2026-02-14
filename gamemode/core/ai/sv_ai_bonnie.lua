@@ -98,7 +98,7 @@ local function UnlockAI(ent)
     
     -- Restore movement and collision
     ent:SetModelScale(1.15)
-    ent:SetMoveType(MOVETYPE_STEP)
+    ent:SetMoveType(MOVETYPE_NONE)
     ent:SetNotSolid(false)
     ent:SetCollisionGroup(COLLISION_GROUP_NPC)
     ent:SetCustomCollisionCheck(true)

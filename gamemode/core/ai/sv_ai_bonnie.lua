@@ -102,22 +102,7 @@ local function LockdownAI(ent)
     end
 end
 
--- Helper: Anim Glitch Timer
-local function StartGlitchTimer(ent)
-    if not IsValid(ent) or not active then return end
-    
-    local timerID = "JOC_Glitch_" .. ent:EntIndex()
-    local nextGlitch = math.random(30, 180)
-    
-    timer.Create(timerID, nextGlitch, 1, function()
-        if not IsValid(ent) or not active then return end
-        
-        local snd = math.random(1, 2) == 1 and "tjoc/sfx_animglitch.ogg" or "tjoc/sfx_animglitchshort.ogg"
-        ent:EmitSound(snd, 75, 100, 0.8, CHAN_AUTO, 0, 31) -- Muffled DSP 31
-        
-        StartGlitchTimer(ent) -- Loop
-    end)
-end
+
 
 -- Logic: Spawn Bonnie (Activate)
 function JOC.AI.Bonnie.Spawn()
@@ -179,9 +164,6 @@ function JOC.AI.Bonnie.Spawn()
             npcEnt:ResetSequence(seqID)
             npcEnt:SetCycle(0)
         end
-        
-        -- Start Periodic Glitch Sounds
-        StartGlitchTimer(npcEnt)
         
         -- Play Arrival Sounds
         JOC.AI.Bonnie.PlaySound(finalPos)

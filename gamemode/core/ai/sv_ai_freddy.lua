@@ -9,27 +9,25 @@ JOC.AI.Freddy.Class = "npc_drg_ignited_freddy"
 -- Sounds
 JOC.AI.Freddy.LaughSounds = {
     "tjoc/animatronics/freddy/SFX_Office_FreddyLaugh_1.ogg",
-    "tjoc/animatronics/freddy/SFX_Office_FreddyLaugh_2.ogg",
-    "tjoc/animatronics/freddy/SFX_Office_FreddyLaugh_3.ogg",
-    "tjoc/animatronics/freddy/SFX_Office_FreddyLaugh_4.ogg"
+    "tjoc/animatronics/freddy/SFX_Office_FreddyLaugh_2.ogg"
 }
 
 -- Movement Paths
 JOC.AI.Freddy.Paths = {
     ["Left"] = {
-        { pos = Vector(146.459442, -717.750061, 65.031250), ang = Angle(0, 90, 0) },
-        { pos = Vector(160.923767, -488.733215, 65.031250), ang = Angle(0, 80, 0) },
-        { pos = Vector(170.0, -250.0, 65.031250), ang = Angle(0, 0, 0) }
+        { pos = Vector(788.636780 -218.397781 65.031250), ang = Angle(0, -170, 0) },
+        { pos = Vector(576.020935 -304.226807 65.031250), ang = Angle(0, 160, 0) },
+        { pos = Vector(360.261505 -277.146362 64.031250), ang = Angle(0, -180, 0) }
     },
     ["Right"] = {
-        { pos = Vector(-146.459442, -717.750061, 65.031250), ang = Angle(0, 90, 0) },
-        { pos = Vector(-160.923767, -488.733215, 65.031250), ang = Angle(0, 100, 0) },
-        { pos = Vector(-170.0, -250.0, 65.031250), ang = Angle(0, 180, 0) }
+        { pos = Vector(-148.491577 -821.581421 65.031250), ang = Angle(0, 90, 0) },
+        { pos = Vector(-151.959061 -512.111389 65.031250), ang = Angle(0, 65, 0) },
+        { pos = Vector(-134.333755 -276.960907 65.031250), ang = Angle(0, 0, 0) }
     },
     ["Center"] = {
-        { pos = Vector(0, -717.0, 65.031250), ang = Angle(0, 90, 0) },
-        { pos = Vector(0, -488.0, 65.031250), ang = Angle(0, 90, 0) },
-        { pos = Vector(0, -250.0, 65.031250), ang = Angle(0, 90, 0) }
+        { pos = Vector(136.890182 -730.449402 64.031250), ang = Angle(0, 90, 0) },
+        { pos = Vector(103.952934 -521.248962 64.031250), ang = Angle(0, 60, 0) },
+        { pos = Vector(122.886749 -380.086548 64.031250), ang = Angle(0, 90, 0) }
     }
 }
 
@@ -56,7 +54,7 @@ local function SnapToGround(ent, pos)
         start = pos + Vector(0, 0, 50),
         endpos = pos - Vector(0, 0, 200),
         filter = ent,
-        mask = MASK_SOLID_BRUSHONLY
+        mask = MASK_SOLID
     })
     
     if tr.Hit then
@@ -69,17 +67,15 @@ end
 local function LockdownAI(ent)
     if not IsValid(ent) then return end
     
-    -- Use DrGBase's official AI disable method
-    ent:DisableAI()
+    ent.DRG_NoAI = true 
+    ent.NoAI = true
+    ent.BehaveUpdate = function() end
+    ent.RunBehaviour = function() end
     
     -- Immobilize physically - CRITICAL for freezing movement
     ent:SetMoveType( MOVETYPE_NONE )
-    ent:SetVelocity( vector_origin )
     ent:SetNotSolid( true )
-    ent:SetCollisionGroup( COLLISION_GROUP_WORLD )
-    
-    -- Clear any existing target
-    ent:SetEnemy( nil )
+    ent:SetCollisionGroup( COLLISION_GROUP_DEBRIS )
     
     -- Prevent npc_drg_ignited_freddy.lua from overriding sequences
     ent.HasStopped = true
@@ -87,7 +83,25 @@ local function LockdownAI(ent)
     ent:DrawShadow( false )
     
     if ent.StopMoving then ent:StopMoving() end
-    -- REMOVED: ent:DropToFloor() -- This was likely causing the position issues
+    ent:DropToFloor()
+    
+    -- Force animation updates even without AI
+    ent.Think = function(s)
+        -- If we are in the jumpscare sequence, don't let it loop
+        local seq = s:GetSequence()
+        local name = s:GetSequenceName(seq)
+        
+        if name == "jumpscare" then
+            if s:GetCycle() >= 0.98 then
+                s:SetCycle(0.98) -- Freeze at end
+                return true
+            end
+        end
+        
+        s:FrameAdvance()
+        s:NextThink(CurTime())
+        return true
+    end
 end
 
 -- Helper: Unlock AI (Restore for Chase Mode - Using DrGBase Official Method)
@@ -96,8 +110,12 @@ local function UnlockAI(ent)
     
     print("[JOC] Unlocking Freddy AI...")
     
-    -- Use DrGBase's official AI enable method
-    ent:EnableAI()
+    -- Restore DrGBase AI
+    ent.DRG_NoAI = false
+    ent.NoAI = false
+    ent.BehaveUpdate = nil
+    ent.RunBehaviour = nil
+    ent.Think = nil -- Restore DrGBase Think
     
     -- Restore movement and collision
     ent:SetMoveType(MOVETYPE_STEP)
@@ -127,25 +145,7 @@ local function UnlockAI(ent)
     end
 end
 
--- Helper: Anim Glitch Timer
-local function StartGlitchTimer(ent)
-    if not IsValid(ent) or JOC.FailStateTriggered then return end
-    
-    local delay = math.random(10, 30)
-    timer.Simple(delay, function()
-        if not IsValid(ent) or not active or JOC.FailStateTriggered then return end
-        
-        local sounds = {
-            "tjoc/animatronics/freddy/SFX_Office_AnimGlitchShort.ogg",
-            "tjoc/animatronics/freddy/SFX_Office_AnimGlitchLong.ogg"
-        }
-        local snd = table.Random(sounds)
-        -- Level 75 = NPC standard, audible within ~200-300 units
-        ent:EmitSound(snd, 75, 100, 0.8, CHAN_AUTO, 0, 31) -- Muffled DSP 31
-        
-        StartGlitchTimer(ent) -- Loop
-    end)
-end
+
 
 -- Logic: Move to Next Stage
 function JOC.AI.Freddy.Move()
@@ -198,8 +198,6 @@ function JOC.AI.Freddy.Move()
         JOC.AI.Freddy.npcEnt:Spawn()
         JOC.AI.Freddy.npcEnt:Activate()
         LockdownAI(JOC.AI.Freddy.npcEnt)
-        
-        StartGlitchTimer(JOC.AI.Freddy.npcEnt)
     end
     
     -- Teleport to new position
@@ -434,7 +432,10 @@ function JOC.AI.Freddy.StartGenericFailState()
         if rnd > 0.6 then b = math.Rand(1.0, 1.5)
         elseif rnd > 0.3 then b = math.Rand(0.3, 0.6)
         elseif rnd > 0.1 then b = math.Rand(0.05, 0.2)
-        else b = 0 on = false end
+        else 
+            b = 0 
+            on = false 
+        end
         
         if IsValid(ent.FL_ENT) then
             if not on then ent.FL_ENT:Input("TurnOff") else 

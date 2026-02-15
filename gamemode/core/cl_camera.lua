@@ -1042,6 +1042,7 @@ end)
 net.Receive("JOC_Camera_ForceExit", function()
     if isFocused then
         isFocused = false
+        LocalPlayer():SetEyeAngles( originalAngles )
         surface.PlaySound( "tjoc/player/tv/SFX_LR_TV_PauseOff.ogg" )
     end
 end)
@@ -1107,6 +1108,7 @@ net.Receive("JOC_Camera_Disable", function()
     -- Force exit if currently focused
     if isFocused then
         isFocused = false
+        LocalPlayer():SetEyeAngles( originalAngles )
         surface.PlaySound("tjoc/player/tv/SFX_LR_TV_PauseOff.ogg")
     end
     

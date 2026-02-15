@@ -37,12 +37,27 @@ function JOC.Doors.GetDoorState(ent)
     
     return state, toggle
 end
-
 function JOC.Doors.IsDoorFullyOpen(ent)
     if not IsValid(ent) then return false end
     local state, toggle = JOC.Doors.GetDoorState(ent)
     -- State 2: Open (BaseDoor), Toggle 0: Top (Rotating)
     return state == 2 or toggle == 0
+end
+
+function JOC.Doors.IsDoorFullyClosed(ent)
+    if not IsValid(ent) then return true end -- Treat invalid/removed as "obstructed/invisible" for safety
+    local state, toggle = JOC.Doors.GetDoorState(ent)
+    -- State 0: Closed, Toggle 1: Bottom (Rotating)
+    return state == 0 and toggle == 1
+end
+
+function JOC.Doors.GetDoorByName(name)
+    if not name or name == "" then return nil end
+    local entsFound = ents.FindByName(name)
+    for _, e in ipairs(entsFound) do
+        if doorClasses[e:GetClass()] then return e end
+    end
+    return nil
 end
 
 -- 1. Global Sound Suppression
@@ -119,34 +134,12 @@ if SERVER then
         if (ent.JOC_LastUse or 0) > now - 0.5 then return false end
         ent.JOC_LastUse = now
         
-        -- Animatronic Death Check
-        local atBonnie = JOC.AI and JOC.AI.Bonnie and JOC.AI.Bonnie.IsAtDoor and JOC.AI.Bonnie.IsAtDoor(ent)
-        local atFoxy = JOC.AI and JOC.AI.Foxy and JOC.AI.Foxy.IsAtDoor and JOC.AI.Foxy.IsAtDoor(ent)
-
-        if atBonnie or atFoxy then
-            print("[JOC] Player opened door on " .. (atBonnie and "Bonnie" or "Foxy") .. "! Game Over.")
-            ply:Kill()
-            ply:EmitSound("tjoc/xscream_loud.ogg", 100, 100, 1) -- Jumpscare sound
-            return false
-        end
-
-        -- Play Interaction Gesture
-        local seq = ply:LookupSequence("gesture_item_place_original")
-        if seq and seq ~= -1 then
-            ply:AnimRestartGesture(GESTURE_SLOT_CUSTOM, seq, true)
-        end
-        
-        -- Find siblings (Double Doors)
+        -- 1. Find siblings (Double Doors) FIRST
         local siblings = {ent}
         local name = ent:GetName()
-        local glideData = JOC.GlideDoors[name]
-
         if name and name ~= "" then
-            -- Prefix-based detection for doors like lr_doubledoor1 and lr_doubledoor2
             local prefix = name:match("^(.-)%d*$")
-            
             if prefix and prefix ~= "" then
-                -- Optimize: Only look at door classes, not everything
                 for class, _ in pairs(doorClasses) do
                     for _, v in ipairs(ents.FindByClass(class)) do
                         if v ~= ent then
@@ -159,7 +152,6 @@ if SERVER then
                     end
                 end
             else
-                -- Fallback to exact match
                 for _, v in ipairs(ents.FindByName(name)) do
                     if v ~= ent and doorClasses[v:GetClass()] then
                         table.insert(siblings, v)
@@ -169,8 +161,40 @@ if SERVER then
             end
         end
 
+        -- 2. Animatronic Death Check (Check ALL siblings)
+        local atBonnie = false
+        local atFoxy = false
+        for _, door in ipairs(siblings) do
+            if JOC.AI.Bonnie.IsAtDoor(door) then atBonnie = true end
+            if JOC.AI.Foxy.IsAtDoor(door) then atFoxy = true end
+        end
+
+        if atBonnie then
+            JOC.AI.Bonnie.TriggerChase(ply)
+        end
+        if atFoxy then
+            JOC.AI.Foxy.TriggerChase(ply)
+        end
+        
+        if atBonnie or atFoxy then
+            
+            -- Keep ALL siblings permanently open
+            for _, door in ipairs(siblings) do
+                door.JOC_ForcedOpen = true
+                print("[JOC] Door " .. (door:GetName() or "unnamed") .. " is now FORCED OPEN.")
+            end
+        end
+
+        -- Play Interaction Gesture
+        local seq = ply:LookupSequence("gesture_item_place_original")
+        if seq and seq ~= -1 then
+            ply:AnimRestartGesture(GESTURE_SLOT_CUSTOM, seq, true)
+        end
+        
+        local glideData = JOC.GlideDoors[name]
+
         -- Handle Gliding
-        if glideData then
+        if glideData and not (atBonnie or atFoxy) then
             -- Snap target pos to ground to prevent floating
             local floorTr = util.TraceLine({
                 start = glideData.pos + Vector(0, 0, 50), -- Start higher for better trace
@@ -218,17 +242,19 @@ if SERVER then
                     
                     print("[JOC] Door Open Detected (" .. (ent:GetName() or "no name") .. ") - Triggering Global Flash")
 
-                    -- Trigger Flashlight Flash (GLOBAL SYNC)
-                    net.Start("JOC_FlashlightFlash")
-                    net.WriteEntity(ent)
-                    net.Broadcast()
-                    
-                    -- Server-side Physical Light (Multiplayer support)
-                    if JOC.ToggleFlashlight then
-                        JOC.ToggleFlashlight(ply, true)
-                        timer.Simple(1, function()
-                            if IsValid(ply) then JOC.ToggleFlashlight(ply, false) end
-                        end)
+                    -- Trigger Flashlight Flash (GLOBAL SYNC) - SKIP IF BONNIE/FOXY PRESENT
+                    if not (atBonnie or atFoxy) then
+                        net.Start("JOC_FlashlightFlash")
+                        net.WriteEntity(ent)
+                        net.Broadcast()
+                        
+                        -- Server-side Physical Light (Multiplayer support)
+                        if JOC.ToggleFlashlight then
+                            JOC.ToggleFlashlight(ply, true)
+                            timer.Simple(1, function()
+                                if IsValid(ply) then JOC.ToggleFlashlight(ply, false) end
+                            end)
+                        end
                     end
 
                     -- Trigger Server-side Flash Hook for AI
@@ -265,6 +291,12 @@ if SERVER then
             
             timer.Create(timerID, JOC.Config.DoorAutoCloseDelay, 1, function()
                 if IsValid(door) then
+                    -- DON'T CLOSE if forced open by animatronic
+                    if door.JOC_ForcedOpen then 
+                        print("[JOC] Door " .. (door:GetName() or "unnamed") .. " auto-close blocked (Forced Open)")
+                        return 
+                    end
+                    
                     door:SetKeyValue("speed", JOC.Config.DoorCloseSpeed)
                     door:Fire("Close")
                     door:EmitSound("tjoc/doors/door close.ogg", 75, 100, 1)
@@ -317,15 +349,11 @@ if SERVER then
         for _, ply in ipairs(player.GetAll()) do
             if ply:GetNWBool("JOC_IsUsingDoor") then
                 local targetPos = ply:GetNWVector("JOC_GlidePos")
-                local targetVecAng = ply:GetNWVector("JOC_GlideAng")
-                local targetAng = Angle(targetVecAng.x, targetVecAng.y, targetVecAng.z)
                 
                 if ply:GetNWBool("JOC_IsGliding") then
                     ply:SetPos(LerpVector(FrameTime() * 8, ply:GetPos(), targetPos))
-                    ply:SetEyeAngles(LerpAngle(FrameTime() * 8, ply:EyeAngles(), targetAng))
                 else
                     ply:SetPos(targetPos)
-                    ply:SetEyeAngles(targetAng)
                 end
             end
         end
@@ -343,9 +371,72 @@ if SERVER then
                 -- Force One-Way opening (Forward only)
                 -- 1 is typically 'Open Forward Only' for most GMod door entities
                 ent:SetKeyValue("opendir", "1")
+                
+                -- CRITICAL: Enable custom collision check so ShouldCollide hook works for NPCs
+                ent:SetCustomCollisionCheck(true)
             end
         end)
     end)
+    -- Helper: Get Side Name from Door (For AI Sync)
+    function JOC.Doors.GetDoorSide(doorEnt)
+        if not IsValid(doorEnt) then return nil end
+        local name = doorEnt:GetName()
+        if not name or name == "" then return nil end
+        
+        if string.find(name, "doorleft") then return "Left" end
+        if string.find(name, "doorright") then return "Right" end
+        if string.find(name, "doubledoor") then return "Center" end
+        return nil
+    end
+
+    -- Force Open Logic (Called by AI)
+    function JOC.Doors.ForceOpen(doorEnt)
+        if not IsValid(doorEnt) then return end
+        
+        -- Cancel auto-close timer first
+        local timerID = "JOC_DoorAutoClose_" .. doorEnt:EntIndex()
+        if timer.Exists(timerID) then timer.Remove(timerID) end
+        
+        -- Find siblings (Double Doors)
+        local siblings = {doorEnt}
+        local name = doorEnt:GetName()
+        if name and name ~= "" then
+            local prefix = name:match("^(.-)%d*$")
+            if prefix and prefix ~= "" then
+                for class, _ in pairs(doorClasses) do
+                    for _, v in ipairs(ents.FindByClass(class)) do
+                        if v ~= doorEnt then
+                            local vName = v:GetName()
+                            if vName and string.StartWith(vName, prefix) then
+                                table.insert(siblings, v)
+                            end
+                        end
+                    end
+                end
+            else
+                for _, v in ipairs(ents.FindByName(name)) do
+                    if v ~= doorEnt and doorClasses[v:GetClass()] then
+                        table.insert(siblings, v)
+                    end
+                end
+            end
+        end
+
+        -- Open and Lock all
+        for _, door in ipairs(siblings) do
+            door.JOC_ForcedOpen = true
+            door:Fire("Open")
+            door.JOC_InteractionLock = true
+            door:EmitSound("tjoc/doors/SFX_DoorOpen.ogg", 75, 100, 1)
+            
+            -- Cancel any existing timers on siblings too
+            local sTimerID = "JOC_DoorAutoClose_" .. door:EntIndex()
+            if timer.Exists(sTimerID) then timer.Remove(sTimerID) end
+        end
+        
+        print("[JOC] Doors " .. (name or "unnamed") .. " FORCED OPEN by AI.")
+    end
+
     -- Force Close Logic (Called by AI)
     function JOC.Doors.ForceClose(doorEnt)
         if not IsValid(doorEnt) then return end
@@ -354,58 +445,62 @@ if SERVER then
         local timerID = "JOC_DoorAutoClose_" .. doorEnt:EntIndex()
         if timer.Exists(timerID) then timer.Remove(timerID) end
         
-        -- Slam it
-        doorEnt:SetKeyValue("speed", 300) -- Fast
-        doorEnt:Fire("Close")
-        
-        -- Play Custom Slam Sound
-        doorEnt:EmitSound("tjoc/doors/DoorSlam1.ogg", 85, 100, 1)
-        
-        -- Also handle siblings (Double Doors)
+        -- Find siblings (Double Doors)
+        local siblings = {doorEnt}
         local name = doorEnt:GetName()
         if name and name ~= "" then
-             local prefix = name:match("^(.-)%d*$")
-             if prefix and prefix ~= "" then
-                -- Final all doors with this prefix
+            local prefix = name:match("^(.-)%d*$")
+            if prefix and prefix ~= "" then
                 for class, _ in pairs(doorClasses) do
                     for _, v in ipairs(ents.FindByClass(class)) do
                         if v ~= doorEnt then
                             local vName = v:GetName()
                             if vName and string.StartWith(vName, prefix) then
-                                v:SetKeyValue("speed", 400) -- Use config close speed for consistency
-                                v:Fire("Close")
-                                v:EmitSound("tjoc/doors/DoorSlam1.ogg", 85, 100, 1)
-                                
-                                -- Apply interaction lock to siblings too
-                                v.JOC_InteractionLock = true
-                                local sTimerID = "JOC_DoorAutoClose_" .. v:EntIndex()
-                                if timer.Exists(sTimerID) then timer.Remove(sTimerID) end
+                                table.insert(siblings, v)
                             end
                         end
                     end
                 end
-             else
-                -- Fallback to exact match
+            else
                 for _, v in ipairs(ents.FindByName(name)) do
                     if v ~= doorEnt and doorClasses[v:GetClass()] then
-                        v:SetKeyValue("speed", 400)
-                        v:Fire("Close")
+                        table.insert(siblings, v)
                     end
                 end
-             end
+            end
+        end
+
+        -- Slam all
+        for _, door in ipairs(siblings) do
+             door:SetKeyValue("speed", 300) -- Fast
+             door:Fire("Close")
+             door:EmitSound("tjoc/doors/DoorSlam1.ogg", 85, 100, 1)
+             
+             -- Apply interaction lock
+             door.JOC_InteractionLock = true
+             local sTimerID = "JOC_DoorAutoClose_" .. door:EntIndex()
+             if timer.Exists(sTimerID) then timer.Remove(sTimerID) end
         end
         
         -- Unlock after a short delay (Freddy Slam)
         timer.Simple(1, function()
-            if IsValid(doorEnt) then doorEnt.JOC_InteractionLock = nil end
+            for _, door in ipairs(siblings) do
+                if IsValid(door) then door.JOC_InteractionLock = nil end
+            end
 
             -- Find the player who was using this door and release them
             for _, p in ipairs(player.GetAll()) do
-                if p:GetNWEntity("JOC_GlideDoorEnt") == doorEnt then
-                    p:SetNWBool("JOC_IsUsingDoor", false)
-                    p:SetNWBool("JOC_IsGliding", false)
-                    p:SetNWEntity("JOC_GlideDoorEnt", NULL)
-                    p:SetMoveType(MOVETYPE_WALK)
+                local glideDoor = p:GetNWEntity("JOC_GlideDoorEnt")
+                if IsValid(glideDoor) then
+                    for _, door in ipairs(siblings) do
+                        if glideDoor == door then
+                            p:SetNWBool("JOC_IsUsingDoor", false)
+                            p:SetNWBool("JOC_IsGliding", false)
+                            p:SetNWEntity("JOC_GlideDoorEnt", NULL)
+                            p:SetMoveType(MOVETYPE_WALK)
+                            break
+                        end
+                    end
                 end
             end
         end)
@@ -531,3 +626,27 @@ function JOC.Doors.TriggerFailState()
         end
     end)
 end
+-- Game Lifecycle Management
+hook.Add("JOC_GameStart", "JOC_Doors_Reset", function()
+    print("[JOC] Resetting all doors for New Game...")
+    for class, _ in pairs(doorClasses) do
+        for _, ent in ipairs(ents.FindByClass(class)) do
+            if IsValid(ent) then
+                ent.JOC_ForcedOpen = nil
+                ent.JOC_InteractionLock = nil
+            end
+        end
+    end
+end)
+
+hook.Add("JOC_GameStop", "JOC_Doors_StopReset", function()
+    -- Also reset on stop to be safe
+    for class, _ in pairs(doorClasses) do
+        for _, ent in ipairs(ents.FindByClass(class)) do
+            if IsValid(ent) then
+                ent.JOC_ForcedOpen = nil
+                ent.JOC_InteractionLock = nil
+            end
+        end
+    end
+end)

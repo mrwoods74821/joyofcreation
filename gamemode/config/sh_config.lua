@@ -15,7 +15,7 @@ JOC.Config.MenuNPCAng = Angle( 0, 179.734314, 0 )
 
 -- Game Spawn (The Room)
 JOC.Config.GamePos = Vector( 123.855949, -76.577477, 41.031250 )
-JOC.Config.GameAng = Angle( -0.693982, -89.149254, 0.000000 )
+JOC.Config.GameAng = Angle( 0, 0, 0 )
 
 -- UI Configuration
 JOC.Config.UIScale = 0.05

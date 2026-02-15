@@ -75,7 +75,7 @@ hook.Add( "PostDrawTranslucentRenderables", "JOC_MenuDraw", function()
         local y = -h / 2
 
         -- Title Image
-        local titleMat = Material( "tjoc/tjoc_title.png", "smooth noclamp" )
+        local titleMat = Material( "tjoc_gamemode/tjoc_title.png", "smooth noclamp" )
         local tw, th = 600, 300
         surface.SetMaterial( titleMat )
         surface.SetDrawColor( 255, 255, 255, alpha )

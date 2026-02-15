@@ -77,9 +77,24 @@ local function LockdownAI(ent)
     ent._JOC_OldMoveType = ent:GetMoveType()
     
     -- Immobilize physically - CRITICAL for freezing movement
-    ent:SetMoveType( MOVETYPE_NONE )
+    ent:SetMoveType( MOVETYPE_STEP )
     ent:SetNotSolid( true )
     ent:SetCollisionGroup( COLLISION_GROUP_DEBRIS )
+    
+    -- Animation Tick Hook (since BodyUpdate only runs while AI is active)
+    local hookID = "JOC_Animate_" .. ent:EntIndex()
+    ent.JOC_AnimHookID = hookID
+    hook.Add("Think", hookID, function()
+        if not IsValid(ent) then 
+            hook.Remove("Think", hookID)
+            return 
+        end
+        if ent.DRG_NoAI then
+            ent:FrameAdvance()
+        else
+            hook.Remove("Think", hookID)
+        end
+    end)
     
     -- Prevent npc_drg_ignited_freddy.lua from overriding sequences
     ent.HasStopped = true
@@ -91,40 +106,89 @@ end
 
 -- Helper: Unlock AI (Restore for Chase Mode - Using DrGBase Official Method)
 local function UnlockAI(ent)
-    if not IsValid(ent) then return end
+    print("[JOC] Unlocking Freddy AI... (Waiting 1s)")
     
-    print("[JOC] Unlocking Freddy AI...")
-    
-    -- Restore DrGBase AI
-    if ent.SetAIDisabled then ent:SetAIDisabled(false) end
-    ent.DRG_NoAI = false
-    
-    -- Restore movement and collision to defaults from NPC script
-    ent:SetModelScale(1.15) -- Default scale
-    ent:SetMoveType(MOVETYPE_NONE) -- NextBot default is better than MOVETYPE_STEP
-    ent:SetNotSolid(false)
-    ent:SetCollisionGroup(COLLISION_GROUP_NPC) -- Default collision group
-    ent:SetCustomCollisionCheck(true) -- CRITICAL for ShouldCollide hook
-    ent:DrawShadow(true)
-    
-    -- Locomotor Reset
-    ent:SetVelocity(Vector(0, 0, 0))
-    if ent.loco and ent.loco.ClearStuck then ent.loco:ClearStuck() end
-    
-    -- Nudge up slightly to prevent floor intersection
-    ent:SetPos(ent:GetPos() + Vector(0, 0, 1))
-    
-    -- Animation Cleanup
-    ent.HasStopped = false
-    ent:SetPlaybackRate(1.0)
-    ent:ResetSequenceInfo()
-    
-    -- Target first available player
-    local plys = player.GetHumans()
-    if #plys > 0 then
-        ent:SetEnemy(plys[1])
-        print("[JOC] Freddy AI Unlocked and Targeted: " .. plys[1]:Nick())
+    -- Add 1s delay before allowing movement
+    timer.Simple(1, function()
+        if not IsValid(ent) then return end
+        
+        -- Restore DrGBase AI
+        if ent.SetAIDisabled then ent:SetAIDisabled(false) end
+        ent.DRG_NoAI = false
+        
+        -- Restore movement and collision to defaults from NPC script
+        ent:SetModelScale(1.15) -- Default scale
+        ent:SetMoveType(ent._JOC_OldMoveType or MOVETYPE_STEP)
+        ent:SetNotSolid(false)
+        ent:SetCollisionGroup(COLLISION_GROUP_NPC) -- Default collision group
+        ent:SetCustomCollisionCheck(true) -- CRITICAL for ShouldCollide hook
+        ent:DrawShadow(true)
+        
+        -- Cleanup animation hook
+        if ent.JOC_AnimHookID then
+            hook.Remove("Think", ent.JOC_AnimHookID)
+            ent.JOC_AnimHookID = nil
+        end
+        
+        -- Locomotor Reset
+        ent:SetVelocity(Vector(0, 0, 0))
+        if ent.loco and ent.loco.ClearStuck then ent.loco:ClearStuck() end
+        
+        -- Nudge up slightly to prevent floor intersection
+        ent:SetPos(ent:GetPos() + Vector(0, 0, 1))
+        
+        -- Animation Cleanup
+        ent.HasStopped = false
+        ent.JOC_IsChasing = true
+        ent:SetPlaybackRate(1.0)
+        ent:ResetSequenceInfo()
+        
+        -- Restore Sounds (if silenced during music box)
+        if ent._JOC_OldIdleSounds then
+            ent.OnIdleSounds = ent._JOC_OldIdleSounds
+            ent._JOC_OldIdleSounds = nil
+        end
+        if ent._JOC_OldStepSFX then
+            ent.StepSFX = ent._JOC_OldStepSFX
+            ent._JOC_OldStepSFX = nil
+        end
+        
+        -- Target nearest player
+        local plys = player.GetHumans()
+        local nearest = nil
+        local minDist = math.huge
+        local pos = ent:GetPos()
+
+        for _, ply in ipairs(plys) do
+            if IsValid(ply) and ply:Alive() then
+                local dist = pos:DistToSqr(ply:GetPos())
+                if dist < minDist then
+                    minDist = dist
+                    nearest = ply
+                end
+            end
+        end
+
+        if IsValid(nearest) then
+            ent:SetEnemy(nearest)
+            print("[JOC] Freddy AI Unlocked and Targeted Nearest: " .. nearest:Nick())
+        end
+    end)
+end
+
+-- API: Despawn Freddy (Reset stages)
+function JOC.AI.Freddy.Despawn()
+    if IsValid(JOC.AI.Freddy.npcEnt) then
+        print("[JOC] Despawning Freddy (Triggered by another chase)")
+        JOC.AI.Freddy.npcEnt:Remove()
     end
+    
+    currentStage = 0
+    JOC.AI.Freddy.CurrentStage = 0
+    JOC.AI.Freddy.npcEnt = nil
+    
+    -- Stop move timer
+    timer.Remove("JOC_Freddy_MoveTimer")
 end
 
 
@@ -143,6 +207,21 @@ function JOC.AI.Freddy.Move()
     if not pathData then return end
     
     local nextStage = currentStage + 1
+    
+    -- Visibility Constraint (Bug 4): Doors must be closed to appear at Stage 3
+    if nextStage == 3 then
+        local doorName = nil
+        if currentPathName == "Left" then doorName = "lr_doorleft"
+        elseif currentPathName == "Center" then doorName = "lr_doubledoor1" -- Check first sibling
+        elseif currentPathName == "Right" then doorName = "lr_doorright" end
+        
+        local doorEnt = JOC.Doors.GetDoorByName(doorName)
+        if doorEnt and not JOC.Doors.IsDoorFullyClosed(doorEnt) then
+            print("[JOC] Freddy Visibility Block: Door " .. (doorName or "nil") .. " is OPEN. Retrying Stage 3 move in 5s.")
+            timer.Create("JOC_Freddy_MoveTimer", 5, 1, JOC.AI.Freddy.Move)
+            return
+        end
+    end
     
     -- If reached the door (Stage 3), stay there!
     -- Logic removed: Random "give up" chance. Freddy now waits indefinitely.
@@ -164,6 +243,14 @@ function JOC.AI.Freddy.Move()
     local camID = JOC.AI.Freddy.CameraMap[currentPathName]
     if camID then
         JOC.AI.Freddy.CurrentCameraID = camID
+        
+        -- Trigger Camera Static Effect on Move
+        net.Start("JOC_Static_Effect")
+        net.WriteInt(camID, 4)
+        net.WriteFloat(1.5) -- Duration
+        net.WriteString("Default")
+        net.Broadcast()
+        
         net.Start("JOC_AI_Movement")
         net.WriteInt(camID, 4)
         net.Broadcast()
@@ -325,7 +412,21 @@ function JOC.AI.Freddy.TriggerFailStateAppearance()
             JOC.AI.Freddy.npcEnt.FL_ENT:Input("TurnOn") 
         end
         if IsValid(JOC.AI.Freddy.npcEnt.DL_ENT) then 
-            JOC.AI.Freddy.npcEnt.DL_ENT:Input("TurnOn") 
+            JOC.AI.Freddy.npcEnt.DL_ENT:Input("TurnOff") 
+        end
+
+        if IsValid(JOC.AI.Freddy.npcEnt.DL_ENT) then 
+            JOC.AI.Freddy.npcEnt.DL_ENT:Input("TurnOff") 
+        end
+
+        -- SILENCE FREDDY IMMEDIATELY (Bug: Noises during fail state appearance)
+        if not JOC.AI.Freddy.npcEnt._JOC_OldIdleSounds then
+            JOC.AI.Freddy.npcEnt._JOC_OldIdleSounds = JOC.AI.Freddy.npcEnt.OnIdleSounds
+            JOC.AI.Freddy.npcEnt.OnIdleSounds = {} -- Clear idle laughs
+        end
+        if not JOC.AI.Freddy.npcEnt._JOC_OldStepSFX then
+            JOC.AI.Freddy.npcEnt._JOC_OldStepSFX = JOC.AI.Freddy.npcEnt.StepSFX
+            JOC.AI.Freddy.npcEnt.StepSFX = function() end -- Override footstep function to be silent
         end
     end
     
@@ -345,6 +446,8 @@ function JOC.AI.Freddy.Stop()
     if timer.Exists("JOC_Freddy_MoveTimer") then timer.Remove("JOC_Freddy_MoveTimer") end
     if timer.Exists("JOC_Freddy_StartTimer") then timer.Remove("JOC_Freddy_StartTimer") end
     if timer.Exists("JOC_Freddy_FailFlicker") then timer.Remove("JOC_Freddy_FailFlicker") end
+    JOC.Freddy_ChaseStarted = false
+    JOC.Freddy_MusicBoxFinished = false
     
     if IsValid(JOC.AI.Freddy.npcEnt) then
         -- Only remove if it's NOT a menu NPC (Just in case)
@@ -406,15 +509,12 @@ hook.Add("JOC_Animatronic_Flashed", "JOC_AI_Freddy_Flash", function(ent)
     JOC.AI.Freddy.npcEnt:EmitSound("tjoc/animatronics/freddy/SFX_Office_FreddyFlash.ogg", 120, 100, 1, CHAN_AUTO, 0)
     
     -- 2. Play Jumpscare Animation (Short)
-    local seq = JOC.AI.Freddy.npcEnt:LookupSequence("jumpscare")
+    local seq = ent:LookupSequence("jumpscare")
     if seq and seq ~= -1 then
-        JOC.AI.Freddy.npcEnt:ResetSequence(seq)
-        JOC.AI.Freddy.npcEnt:SetCycle(0)
-        JOC.AI.Freddy.npcEnt:SetPlaybackRate(1.0)
-        
-        timer.Simple(0.5, function()
-            if IsValid(JOC.AI.Freddy.npcEnt) then JOC.AI.Freddy.npcEnt:SetPlaybackRate(0) end
-        end)
+        ent.AutomaticFrameAdvance = true
+        ent:ResetSequence(seq)
+        ent:SetCycle(0)
+        ent:SetPlaybackRate(1.0)
     end
     
     -- Retreat after flash (increased delay for better visual feedback)
@@ -465,56 +565,67 @@ function JOC.AI.Freddy.StartGenericFailState()
     local ent = JOC.AI.Freddy.npcEnt
     if not IsValid(ent) then return end
     
+    -- Sound suppression already handled in TriggerFailStateAppearance
+    
     ent:EmitSound("tjoc/animatronics/freddy/freddy_musicbox.ogg", 85, 100, 1, CHAN_AUTO) 
     
-    local timerID = "JOC_Freddy_FailFlicker"
-    timer.Create(timerID, 0.02, 0, function()
-        if not IsValid(ent) or not JOC.FailStateTriggered then
-            timer.Remove(timerID)
-            return
+    local flickerTimerID = "JOC_Freddy_FailFlicker"
+    local function DoRandomFlicker()
+        if not IsValid(ent) or not JOC.FailStateTriggered or JOC.Freddy_MusicBoxFinished then 
+            return 
         end
         
-        local rnd = math.random()
-        local b = 0
-        local on = true
-        
-        if rnd > 0.6 then b = math.Rand(1.0, 1.5)
-        elseif rnd > 0.3 then b = math.Rand(0.3, 0.6)
-        elseif rnd > 0.1 then b = math.Rand(0.05, 0.2)
-        else 
-            b = 0 
-            on = false 
-        end
+        local flickerOn = math.random() > 0.5
         
         if IsValid(ent.FL_ENT) then
-            if not on then ent.FL_ENT:Input("TurnOff") else 
-                ent.FL_ENT:SetKeyValue("brightness", tostring(b))
-                ent.FL_ENT:Input("TurnOn") 
+            if flickerOn then
+                ent.FL_ENT:Input("TurnOn")
+                ent.FL_ENT:SetKeyValue("brightness", "1.2")
+            else
+                ent.FL_ENT:Input("TurnOff")
             end
         end
         
         if IsValid(ent.DL_ENT) then
-            if not on then ent.DL_ENT:Input("TurnOff") else 
-                local colorStr = "255 255 255 " .. math.floor(b * 150)
-                ent.DL_ENT:SetKeyValue("_light", colorStr)
-                ent.DL_ENT:SetKeyValue("brightness", tostring(b * 0.5))
+            if flickerOn then
                 ent.DL_ENT:Input("TurnOn")
+                ent.DL_ENT:SetKeyValue("brightness", "0.5")
+            else
+                ent.DL_ENT:Input("TurnOff")
             end
         end
-    end)
+        
+        timer.Simple(math.Rand(0.01, 0.2), DoRandomFlicker)
+    end
+    DoRandomFlicker()
     
     local raidDuration = math.random(5, 55)
+    JOC.Freddy_ChaseStarted = false
+    JOC.Freddy_MusicBoxFinished = false
+    
     timer.Simple(raidDuration, function()
         if IsValid(ent) and JOC.FailStateTriggered then
             ent:StopSound("tjoc/animatronics/freddy/freddy_musicbox.ogg")
-            timer.Remove(timerID)
+            JOC.Freddy_MusicBoxFinished = true -- This stops the flicker timer
+            
+            -- Turn lights OFF strictly
             if IsValid(ent.FL_ENT) then ent.FL_ENT:Input("TurnOff") end
-            if IsValid(ent.DL_ENT) then ent.DL_ENT:Input("TurnOff") end
+            if IsValid(ent.DL_ENT) then 
+                ent.DL_ENT:Input("TurnOff") 
+            end
             
             timer.Simple(10, function()
                 if IsValid(ent) and JOC.FailStateTriggered then
-                    if IsValid(ent.FL_ENT) then ent.FL_ENT:SetKeyValue("brightness", "1") ent.FL_ENT:Input("TurnOn") end
-                    if IsValid(ent.DL_ENT) then ent.DL_ENT:SetKeyValue("brightness", "0.5") ent.DL_ENT:Input("TurnOn") end
+                    JOC.Freddy_ChaseStarted = true
+                    
+                    if IsValid(ent.FL_ENT) then 
+                        ent.FL_ENT:SetKeyValue("brightness", "1") 
+                        ent.FL_ENT:Input("TurnOn") 
+                    end
+                    if IsValid(ent.DL_ENT) then 
+                        ent.DL_ENT:SetKeyValue("brightness", "0.5") 
+                        ent.DL_ENT:Input("TurnOn") -- Steady light after music box
+                    end
                     
                     print("[JOC] !!! BLACKOUT ENDED: FREDDY IS CHASING !!!")
                     UnlockAI(ent)
@@ -524,15 +635,4 @@ function JOC.AI.Freddy.StartGenericFailState()
     end)
 end
 
--- Collision Hook for FatProof Prop
-hook.Add("ShouldCollide", "JOC_Freddy_FatProof", function(ent1, ent2)
-    local freddy = nil
-    local prop = nil
-    
-    if ent1:GetClass() == JOC.AI.Freddy.Class then freddy = ent1 prop = ent2
-    elseif ent2:GetClass() == JOC.AI.Freddy.Class then freddy = ent2 prop = ent1 end
-    
-    if IsValid(freddy) and IsValid(prop) and prop:GetName() == "freddyfatproof" then
-        return false -- Disable collision
-    end
-end)
+-- Logic consolidated into sh_doors.lua

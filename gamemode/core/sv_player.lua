@@ -12,6 +12,12 @@ function GM:PlayerSpawn( ply )
     ply:SetJumpPower( JOC.Config.JumpPower or 0 )
     ply:AllowFlashlight( false )
 
+    -- Reset state flags to prevent logic "sticking" between rounds (Bug: Forced View)
+    ply:SetNWBool("JOC_IsUsingDoor", false)
+    ply:SetNWBool("JOC_IsGliding", false)
+    ply:SetNWBool("JOC_InJumpscare", false)
+    ply:SetNWBool("JOC_UsingCameras", false)
+
     -- Set Custom Playermodel
     ply:SetModel("models/player/milky_ports/littleguyscp.mdl")
     ply:SetupHands()
@@ -68,6 +74,13 @@ concommand.Add( "joc_play", function( ply )
     
     ply:SetPos(targetPos)
     ply:SetEyeAngles(JOC.Config.GameAng)
+    
+    -- Force angles again after a short delay to override any client-side jitters or early smoothing
+    timer.Simple( 0.1, function()
+        if IsValid( ply ) then
+            ply:SetEyeAngles( JOC.Config.GameAng )
+        end
+    end )
     
     ply:SetModel("models/player/milky_ports/littleguyscp.mdl")
     ply:SetupHands()

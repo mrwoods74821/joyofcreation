@@ -5,6 +5,7 @@ local bobRoll = 0
 local smoothAngles = Angle(0, 0, 0)
 local zOffset = 0
 local lastZ = 0
+local menuWasOpen = true
 
 
 
@@ -48,7 +49,17 @@ local function GetViewBob(ply)
 end
 
 hook.Add("CalcView", "JOC_CinematicView", function(ply, pos, angles, fov)
-    if JOC.MainMenuOpen or (JOC and JOC.CreditsOpen) or JOC.PauseMenuOpen then return end
+    if JOC.MainMenuOpen or (JOC and JOC.CreditsOpen) or JOC.PauseMenuOpen then 
+        menuWasOpen = true
+        return 
+    end
+    
+    if menuWasOpen then
+        print("[JOC] View Smoothing Initialized with angles: ", angles)
+        smoothAngles = Angle(angles.p, angles.y, angles.r)
+        menuWasOpen = false
+    end
+
     if not ply:Alive() then return end
     if ply:GetNWBool("JOC_InJumpscare", false) then return end -- Disable during jumpscare
     

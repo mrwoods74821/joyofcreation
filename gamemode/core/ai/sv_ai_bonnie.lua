@@ -45,7 +45,7 @@ local function SnapToGround(ent, pos)
         start = pos + Vector(0, 0, 50),
         endpos = pos - Vector(0, 0, 200),
         filter = ent,
-        mask = MASK_SOLID_BRUSHONLY
+        mask = MASK_SOLID
     })
     return tr.Hit and (tr.HitPos + Vector(0, 0, 1)) or pos
 end
@@ -68,6 +68,37 @@ function JOC.AI.Bonnie.GetHeadPos()
     return npcEnt:GetPos() + Vector(0, 0, 65) 
 end
 
+-- Helper: Smooth Glide
+local function GlideTo(ent, targetPos, targetAng, duration, callback)
+    if not IsValid(ent) then return end
+    local startPos = ent:GetPos()
+    local startAng = ent:GetAngles()
+    local startTime = CurTime()
+    
+    local hookID = "JOC_Glide_" .. ent:EntIndex()
+    hook.Add("Think", hookID, function()
+        if not IsValid(ent) then
+            hook.Remove("Think", hookID)
+            return
+        end
+        
+        local fraction = math.Clamp((CurTime() - startTime) / duration, 0, 1)
+        
+        -- Interpolate
+        local currentPos = LerpVector(fraction, startPos, targetPos)
+        local currentAng = LerpAngle(fraction, startAng, targetAng)
+        
+        -- Apply (with ground snapping for each step)
+        ent:SetPos(SnapToGround(ent, currentPos))
+        ent:SetAngles(currentAng)
+        
+        if fraction >= 1 then
+            hook.Remove("Think", hookID)
+            if callback then callback() end
+        end
+    end)
+end
+
 -- Helper: Lockdown AI
 local function LockdownAI(ent)
     if not IsValid(ent) then return end
@@ -81,48 +112,111 @@ local function LockdownAI(ent)
     -- Store movement state for later restoration
     ent._JOC_OldMoveType = ent:GetMoveType()
     
-    ent:SetMoveType( MOVETYPE_NONE )
+    -- Immobilize physically - CRITICAL for freezing movement
+    ent:SetMoveType( MOVETYPE_STEP )
     ent:SetNotSolid( true )
-    ent:SetCollisionGroup( COLLISION_GROUP_DEBRIS ) 
+    ent:SetCollisionGroup( COLLISION_GROUP_DEBRIS )
+    
+    -- Animation Tick Hook (since BodyUpdate only runs while AI is active)
+    local hookID = "JOC_Animate_" .. ent:EntIndex()
+    ent.JOC_AnimHookID = hookID
+    hook.Add("Think", hookID, function()
+        if not IsValid(ent) then 
+            hook.Remove("Think", hookID)
+            return 
+        end
+        if ent.DRG_NoAI then
+            ent:FrameAdvance()
+        else
+            hook.Remove("Think", hookID)
+        end
+    end)
+    
+    
+    -- Prevent npc script from overriding sequences
+    ent.HasStopped = true
+    
     ent:DrawShadow( false )
     if ent.StopMoving then ent:StopMoving() end
 end
 
 -- Helper: Unlock AI
 local function UnlockAI(ent)
-    if not IsValid(ent) then return end
-    
-    -- Restore DrGBase AI
-    if ent.SetAIDisabled then ent:SetAIDisabled(false) end
-    ent.DRG_NoAI = false
-    
-    -- Restore movement and collision
-    ent:SetModelScale(1.15)
-    ent:SetMoveType(MOVETYPE_NONE)
-    ent:SetNotSolid(false)
-    ent:SetCollisionGroup(COLLISION_GROUP_NPC)
-    ent:SetCustomCollisionCheck(true)
-    ent:DrawShadow(true)
-    
-    -- Reset locomotion
-    ent:SetVelocity(Vector(0, 0, 0))
-    if ent.loco and ent.loco.ClearStuck then ent.loco:ClearStuck() end
+    local function RestoreLogic()
+        if not IsValid(ent) then return end
+        print("[JOC] Bonnie AI Restoration Complete.")
+        
+        -- Restore DrGBase AI
+        if ent.SetAIDisabled then ent:SetAIDisabled(false) end
+        ent.DRG_NoAI = false
+        
+        -- Restore movement and collision
+        ent:SetModelScale(1.15)
+        ent:SetMoveType(ent._JOC_OldMoveType or MOVETYPE_STEP)
+        ent:SetNotSolid(false)
+        ent:SetCollisionGroup(COLLISION_GROUP_NPC)
+        ent:SetCustomCollisionCheck(true)
+        ent:DrawShadow(true)
+        
+        -- Cleanup animation hook
+        if ent.JOC_AnimHookID then
+            hook.Remove("Think", ent.JOC_AnimHookID)
+            ent.JOC_AnimHookID = nil
+        end
+        
+        -- Locomotor Reset
+        ent:SetVelocity(Vector(0, 0, 0))
+        if ent.loco and ent.loco.ClearStuck then ent.loco:ClearStuck() end
 
-    -- Nudge up slightly
-    ent:SetPos(ent:GetPos() + Vector(0, 0, 1))
+        ent.JOC_IsChasing = true
+        isAttacking = false 
+        ent:SetPlaybackRate(1.0)
+        ent:ResetSequenceInfo()
+        
+        -- Target nearest player
+        local plys = player.GetHumans()
+        local nearest = nil
+        local minDist = math.huge
+        local currentPos = ent:GetPos()
 
-    -- Reset animation state
-    ent.HasStopped = false
-    ent:SetPlaybackRate(1.0)
-    ent:ResetSequenceInfo()
-    
-    -- Force Target
-    local plys = player.GetHumans()
-    if #plys > 0 then
-        ent:SetEnemy(plys[1])
+        for _, p in ipairs(plys) do
+            if IsValid(p) and p:Alive() then
+                local dist = currentPos:DistToSqr(p:GetPos())
+                if dist < minDist then
+                    minDist = dist
+                    nearest = p
+                end
+            end
+        end
+
+        if IsValid(nearest) then
+            ent:SetEnemy(nearest)
+            print("[JOC] Bonnie AI Unlocked and Targeting: " .. nearest:Nick())
+        end
     end
-end
 
+    -- CENTER DOOR EXCEPTION: Instant Unlock
+    if currentPathName == "Center" then
+        print("[JOC] Bonnie at Center: Instant Unlock.")
+        RestoreLogic()
+        return
+    end
+
+    -- SIDE DOORS: Smooth Walking Glide
+    print("[JOC] Bonnie at " .. (currentPathName or "Side") .. ": Gliding to threshold.")
+    local targetPos = Vector(283.995239, -274.602173, 65.031250)
+    local targetAng = Angle(0, 180, 0)
+
+    -- Set Walk Animation for the glide
+    local walkSeq = ent:LookupSequence("walk")
+    if walkSeq and walkSeq ~= -1 then
+        ent:ResetSequence(walkSeq)
+        ent:SetCycle(0)
+        ent:SetPlaybackRate(1.2)
+    end
+    
+    GlideTo(ent, targetPos, targetAng, 0.8, RestoreLogic)
+end
 
 
 -- Logic: Spawn Bonnie (Activate)
@@ -140,19 +234,34 @@ function JOC.AI.Bonnie.Spawn()
         local occupant = JOC.AI.GetRoomOccupant and JOC.AI.GetRoomOccupant(s)
         local doorBusy = (JOC.Doors and JOC.Doors.IsDoorBusy and JOC.Doors.IsDoorBusy(s))
         
+        -- Visibility Constraint (Bug 4)
+        local doorName = nil
+        if s == "Left" then doorName = "lr_doorleft"
+        elseif s == "Center" then doorName = "lr_doubledoor1"
+        elseif s == "Right" then doorName = "lr_doorright" end
+        
+        local doorEnt = JOC.Doors.GetDoorByName(doorName)
+        local doorOpen = doorEnt and not JOC.Doors.IsDoorFullyClosed(doorEnt)
+
         if occupant then
             print("[JOC] Skipping Bonnie spawn at " .. s .. " because " .. occupant .. " is there.")
         elseif doorBusy then
             print("[JOC] Skipping Bonnie spawn at " .. s .. " because door is BUSY.")
+        elseif doorOpen then
+            print("[JOC] Skipping Bonnie spawn at " .. s .. " because door is OPEN.")
         else
             table.insert(validSpots, s)
         end
     end
     
-    -- Fallback to all spots if somehow none are valid (though unlikely)
-    if #validSpots == 0 then validSpots = allSpots end
-    
     local chosen = validSpots[math.random(1, #validSpots)]
+    
+    -- If no valid spots (all open), retry in 5s
+    if #validSpots == 0 then
+        print("[JOC] Bonnie Spawn Deferred: All doors are OPEN. Retrying in 5s.")
+        timer.Create("JOC_Bonnie_Spawn", 5, 1, JOC.AI.Bonnie.Spawn)
+        return
+    end
     
     -- Claim Room IMMEDIATELY to prevent overlaps
     if JOC.AI.ClaimRoom then JOC.AI.ClaimRoom(chosen, "Bonnie") end
@@ -275,8 +384,14 @@ end
 function JOC.AI.Bonnie.IsAtDoor(doorEnt)
     if not IsValid(npcEnt) or not currentPathName then return false end
     
-    -- Distance check is safest
-    if doorEnt:GetPos():DistToSqr(npcEnt:GetPos()) < 250 * 250 then
+    -- Strict check: Is this door on our assigned side?
+    local doorSide = JOC.Doors.GetDoorSide(doorEnt)
+    if doorSide and doorSide == currentPathName then
+        return true
+    end
+    
+    -- Fallback distance check (Safety)
+    if doorEnt:GetPos():DistToSqr(npcEnt:GetPos()) < 200 * 200 then
         return true
     end
     return false
@@ -287,15 +402,8 @@ function JOC.AI.Bonnie.GetCurrentRoom()
     return currentPathName
 end
 
--- Game Lifecycle
 function JOC.AI.Bonnie.Start()
-    -- Only activate if Freddy has been flashed 3+ times
-    if JOC.Flashes < 3 then 
-        print("[JOC] Bonnie AI remains inactive (Flashes < 3)")
-        active = false
-        return 
-    end
-
+    -- Bonnie now starts immediately for testing
     active = true
     JOC.AI.Bonnie.Despawn(false) -- Reset
     
@@ -315,17 +423,50 @@ function JOC.AI.Bonnie.Stop()
     JOC.AI.Bonnie.Despawn(false)
 end
 
+-- API: Trigger Chase Sequence (Called by door opening)
+function JOC.AI.Bonnie.TriggerChase(ply)
+    if not active or not IsValid(npcEnt) or isAttacking then return end
+    
+    -- Despawn Freddy if he's active
+    if JOC.AI.Freddy and JOC.AI.Freddy.Despawn then
+        JOC.AI.Freddy.Despawn()
+    end
+    
+    print("[JOC] Bonnie Chase Triggered (5s delay).")
+    
+    -- Stop despawn timer immediately
+    timer.Remove("JOC_Bonnie_Despawn")
+    
+    -- Interaction Animation Immediately during delay
+    local seqID = npcEnt:LookupSequence("jumpscare")
+    if seqID and seqID ~= -1 then
+        npcEnt.AutomaticFrameAdvance = true
+        npcEnt:ResetSequence(seqID)
+        npcEnt:SetCycle(0)
+        npcEnt:SetPlaybackRate(1.0)
+    end
+    
+    -- 1-Second Window to Run
+    timer.Simple(1, function()
+        if not IsValid(npcEnt) then return end
+        
+        -- Unlock AI (handles targeting)
+        UnlockAI(npcEnt)
+    end)
+end
+
 -- Hooks
 hook.Add("JOC_GameStart", "JOC_AI_Bonnie_Start", function() JOC.AI.Bonnie.Start() end)
 hook.Add("JOC_GameStop", "JOC_AI_Bonnie_Stop", function() JOC.AI.Bonnie.Stop() end)
 
 -- Net Handler: Player Looked At Bonnie
 net.Receive("JOC_Bonnie_LookedAt", function(len, ply)
-    if not active or not IsValid(npcEnt) or isAttacking then 
+    if not active or not IsValid(npcEnt) or isAttacking or npcEnt.JOC_IsChasing then 
         return 
     end
     
     isAttacking = true
+    npcEnt.JOC_IsChasing = true
     
     -- Stop the auto-despawn timer so it doesn't kill Bonnie during the animation
     timer.Remove("JOC_Bonnie_Despawn")
@@ -336,6 +477,7 @@ net.Receive("JOC_Bonnie_LookedAt", function(len, ply)
     local duration = 2.0 -- Default fallback
     
     if seqID and seqID ~= -1 then
+        npcEnt.AutomaticFrameAdvance = true
         npcEnt:ResetSequence(seqID)
         npcEnt:SetCycle(0)
         npcEnt:SetPlaybackRate(1.0)

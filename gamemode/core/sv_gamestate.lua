@@ -32,6 +32,21 @@ if SERVER then
     util.AddNetworkString("JOC_AmbienceChange")
     util.AddNetworkString("JOC_Camera_Disable")
     util.AddNetworkString("JOC_Camera_Enable")
+    util.AddNetworkString("JOC_Camera_ForceExit")
+    util.AddNetworkString("JOC_PhoneCall_Stop")
+    
+    local posterModel = "models/ofek105/tjoc_posters.mdl"
+    local normalSkins = {0, 2, 4, 5}
+    local powerOutSkins = {1, 3}
+
+    function JOC.RandomizePosters(isPowerOut)
+        local skins = isPowerOut and powerOutSkins or normalSkins
+        for _, ent in ipairs(ents.FindByModel(posterModel)) do
+            if IsValid(ent) then
+                ent:SetSkin(table.Random(skins))
+            end
+        end
+    end
 
     -- Fail Timer Logic
     -- Fail Timer Logic
@@ -107,6 +122,9 @@ if SERVER then
             end
         end
         
+        -- 5. Randomize Posters (Power out skins: 1 or 3)
+        JOC.RandomizePosters(true)
+        
         -- 5. Stop Fans/Rotating objects (Optional but usually part of power failure)
         for _, rot in ipairs(ents.FindByClass("func_rotating")) do
             rot:Fire("Stop")
@@ -180,6 +198,9 @@ if SERVER then
             end
         end
 
+        -- Reset Posters (Normal skins: 0, 2, 4, 5)
+        JOC.RandomizePosters(false)
+
         -- Start the timer
         JOC.StartFailTimer()
     end)
@@ -198,6 +219,9 @@ if SERVER then
                 end
             end
         end
+        
+        -- Initial Poster Randomization
+        JOC.RandomizePosters(false)
     end)
 
     function JOC.GetCurrentPhaseParams()

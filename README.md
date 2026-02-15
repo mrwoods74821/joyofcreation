@@ -159,9 +159,13 @@ A custom Garry's Mod gamemode recreating the mechanics of "The Joy of Creation".
 - [x] Fix Freddy's movement and erratic teleporting
 - [x] Fix animatronics moving when being looked at from an open door
 - [x] Fix Freddy not on cooldown after flash retreat
-- [ ] Fix snapping camera after flashlight use
+- [ ] Fix snapping camera after using doors, flashlight, cameras
 - [x] Fix Freddy's light_dynamic not flickering during music box
 - [ ] Fix spawning facing the wrong direction (should be center)
 - [x] Fix Freddy not moving when chasing
 - [x] Fix freddy not following navmesh
 - [x] Fix Freddy teleporting when chasing instead of running normally
+- [x] Fix Bonnie & Foxy not moving when chasing
+- [ ] Fix animatronics not doing forced animations
+- [x] Fix Bonnie and Foxy not reacting to being looked at
+- [x] Fix getting kicked off cameras when bonnie breaks it

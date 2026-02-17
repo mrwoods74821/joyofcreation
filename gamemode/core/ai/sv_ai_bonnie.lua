@@ -365,25 +365,31 @@ function JOC.AI.Bonnie.Spawn()
     for _, s in ipairs(allSpots) do
         local camID = JOC.AI.Bonnie.CameraMap[s]
         
-        -- CRITICAL: Unified Room Occupancy Check
+        -- Occupancy policy:
+        -- - Bonnie/Foxy cannot stack on each other
+        -- - Bonnie may share Freddy's camera unless Freddy is already at stage 3 on that side
         local occupant = JOC.AI.GetRoomOccupant and JOC.AI.GetRoomOccupant(s)
         local doorBusy = (JOC.Doors and JOC.Doors.IsDoorBusy and JOC.Doors.IsDoorBusy(s))
+        local canUseRoom = (JOC.AI and JOC.AI.CanBonnieOrFoxyUseRoom and JOC.AI.CanBonnieOrFoxyUseRoom(s)) or true
         
-        -- Visibility Constraint (Bug 4)
-        local doorName = nil
-        if s == "Left" then doorName = "lr_doorleft"
-        elseif s == "Center" then doorName = "lr_doubledoor1"
-        elseif s == "Right" then doorName = "lr_doorright" end
+        local freddyRoom, freddyStage = nil, 0
+        if JOC.AI and JOC.AI.GetFreddyRoomStage then
+            freddyRoom, freddyStage = JOC.AI.GetFreddyRoomStage()
+        end
         
-        local doorEnt = JOC.Doors.GetDoorByName(doorName)
-        local doorOpen = doorEnt and not JOC.Doors.IsDoorFullyClosed(doorEnt)
+        local blockedByOccupant = occupant and occupant ~= "Freddy"
+        local blockedByFreddyStage3 = (freddyRoom == s and (freddyStage or 0) >= 3)
 
-        if occupant then
+        local sideClosed = JOC.Doors and JOC.Doors.IsDoorSideStrictlyClosed and JOC.Doors.IsDoorSideStrictlyClosed(s)
+
+        if blockedByOccupant then
             print("[JOC] Skipping Bonnie spawn at " .. s .. " because " .. occupant .. " is there.")
+        elseif blockedByFreddyStage3 or not canUseRoom then
+            print("[JOC] Skipping Bonnie spawn at " .. s .. " because Freddy is already stage 3 there.")
         elseif doorBusy then
             print("[JOC] Skipping Bonnie spawn at " .. s .. " because door is BUSY.")
-        elseif doorOpen then
-            print("[JOC] Skipping Bonnie spawn at " .. s .. " because door is OPEN.")
+        elseif not sideClosed then
+            print("[JOC] Skipping Bonnie spawn at " .. s .. " because door is NOT fully closed.")
         else
             table.insert(validSpots, s)
         end
@@ -476,6 +482,15 @@ end
 -- Logic: Despawn Bonnie
 function JOC.AI.Bonnie.Despawn(scheduleNext)
     local path = currentPathName or "None"
+
+    -- Enforce strict closed-door visibility rule for disappear transitions
+    if currentPathName and JOC.Doors and JOC.Doors.IsDoorSideStrictlyClosed and not JOC.Doors.IsDoorSideStrictlyClosed(currentPathName) then
+        timer.Create("JOC_Bonnie_DespawnRetry", 0.15, 1, function()
+            JOC.AI.Bonnie.Despawn(scheduleNext)
+        end)
+        return
+    end
+
     print("[JOC] Bonnie Despawning from " .. path .. " (ScheduleNext: " .. tostring(scheduleNext) .. ")")
     
     if IsValid(npcEnt) then
@@ -530,6 +545,20 @@ function JOC.AI.Bonnie.IsAtDoor(doorEnt)
     if doorEnt:GetPos():DistToSqr(npcEnt:GetPos()) < 200 * 200 then
         return true
     end
+    return false
+end
+
+-- API: Block door interaction while Bonnie is in break/retreat/chase animation windows at this door
+function JOC.AI.Bonnie.IsBusyAtDoor(doorEnt)
+    if not IsValid(npcEnt) or not currentPathName then return false end
+
+    local doorSide = JOC.Doors.GetDoorSide(doorEnt)
+    if not doorSide or doorSide ~= currentPathName then return false end
+
+    if isAttacking then return true end
+    if npcEnt.JOC_IsChasing then return true end
+    if (npcEnt.JOC_ActionLockUntil or 0) > CurTime() then return true end
+
     return false
 end
 

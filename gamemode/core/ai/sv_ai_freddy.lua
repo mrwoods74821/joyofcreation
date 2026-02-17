@@ -52,6 +52,7 @@ local active = false
 -- Networking
 if SERVER then
     util.AddNetworkString("JOC_AI_Movement")
+    util.AddNetworkString("JOC_Static_Effect")
 end
 
 -- Helper: Snap to Ground
@@ -347,6 +348,27 @@ end
 
 
 
+local function ChooseFreddyFallbackPath(nextStage)
+    local all = {"Left", "Center", "Right"}
+    local valid = {}
+
+    for _, side in ipairs(all) do
+        local sideClosed = JOC.Doors and JOC.Doors.IsDoorSideStrictlyClosed and JOC.Doors.IsDoorSideStrictlyClosed(side)
+        if sideClosed then
+            local stage3Allowed = true
+            if nextStage >= 3 and JOC.AI and JOC.AI.CanFreddyAdvanceToStage3 then
+                stage3Allowed = JOC.AI.CanFreddyAdvanceToStage3(side)
+            end
+            if stage3Allowed then
+                table.insert(valid, side)
+            end
+        end
+    end
+
+    if #valid == 0 then return nil end
+    return valid[math.random(1, #valid)]
+end
+
 -- Logic: Move to Next Stage
 function JOC.AI.Freddy.Move()
     if not active or JOC.FailStateTriggered then return end
@@ -357,34 +379,43 @@ function JOC.AI.Freddy.Move()
         return 
     end
     
-    local pathData = JOC.AI.Freddy.Paths[currentPathName]
-    if not pathData then return end
-    
     local nextStage = currentStage + 1
-    
-    -- Visibility Constraint (Bug 4): Doors must be closed to appear at Stage 3
-    if nextStage == 3 then
-        local doorName = nil
-        if currentPathName == "Left" then doorName = "lr_doorleft"
-        elseif currentPathName == "Center" then doorName = "lr_doubledoor1" -- Check first sibling
-        elseif currentPathName == "Right" then doorName = "lr_doorright" end
-        
-        local doorEnt = JOC.Doors.GetDoorByName(doorName)
-        if doorEnt and not JOC.Doors.IsDoorFullyClosed(doorEnt) then
-            print("[JOC] Freddy Visibility Block: Door " .. (doorName or "nil") .. " is OPEN. Retrying Stage 3 move in 5s.")
+    if nextStage > 3 then nextStage = 3 end
+
+    local currentSideClosed = JOC.Doors and JOC.Doors.IsDoorSideStrictlyClosed and JOC.Doors.IsDoorSideStrictlyClosed(currentPathName)
+    local stage3Blocked = (nextStage >= 3) and (JOC.AI and JOC.AI.CanFreddyAdvanceToStage3 and (not JOC.AI.CanFreddyAdvanceToStage3(currentPathName)))
+
+    if (not currentSideClosed) or stage3Blocked then
+        local fallback = ChooseFreddyFallbackPath(nextStage)
+        if fallback then
+            local oldPath = currentPathName
+            if oldPath ~= fallback then
+                if oldPath and JOC.AI.ReleaseRoom then JOC.AI.ReleaseRoom(oldPath) end
+                currentPathName = fallback
+                if JOC.AI.ClaimRoom then JOC.AI.ClaimRoom(currentPathName, "Freddy") end
+                print("[JOC] Freddy retargeted from " .. tostring(oldPath) .. " to " .. tostring(currentPathName) .. " (nextStage " .. tostring(nextStage) .. ").")
+            end
+        else
+            print("[JOC] Freddy blocked (door open or stage-3 occupied). Retrying move in 5s.")
             timer.Create("JOC_Freddy_MoveTimer", 5, 1, JOC.AI.Freddy.Move)
             return
         end
     end
+
+    if nextStage >= 3 and JOC.AI and JOC.AI.CanFreddyAdvanceToStage3 and not JOC.AI.CanFreddyAdvanceToStage3(currentPathName) then
+        print("[JOC] Freddy stage 3 blocked on " .. tostring(currentPathName) .. ". Retrying in 5s.")
+        timer.Create("JOC_Freddy_MoveTimer", 5, 1, JOC.AI.Freddy.Move)
+        return
+    end
+
+    local pathData = JOC.AI.Freddy.Paths[currentPathName]
+    if not pathData then return end
     
     -- If reached the door (Stage 3), stay there!
     -- Logic removed: Random "give up" chance. Freddy now waits indefinitely.
 
     
     -- Stage progression
-    if nextStage > 3 then 
-        nextStage = 3 -- Stay at door
-    end
     currentStage = nextStage
     JOC.AI.Freddy.CurrentStage = currentStage
     
@@ -402,7 +433,7 @@ function JOC.AI.Freddy.Move()
         net.Start("JOC_Static_Effect")
         net.WriteInt(camID, 4)
         net.WriteFloat(1.5) -- Duration
-        net.WriteString("Default")
+        net.WriteString("Freddy")
         net.Broadcast()
         
         net.Start("JOC_AI_Movement")
@@ -594,12 +625,17 @@ function JOC.AI.Freddy.TriggerFailStateAppearance()
     end
 end
 
+function JOC.AI.Freddy.GetCurrentRoomAndStage()
+    return currentPathName, currentStage
+end
+
 -- Logic: Stop AI (Despawn)
 function JOC.AI.Freddy.Stop()
     active = false
     if timer.Exists("JOC_Freddy_MoveTimer") then timer.Remove("JOC_Freddy_MoveTimer") end
     if timer.Exists("JOC_Freddy_StartTimer") then timer.Remove("JOC_Freddy_StartTimer") end
     if timer.Exists("JOC_Freddy_FailFlicker") then timer.Remove("JOC_Freddy_FailFlicker") end
+    if timer.Exists("JOC_Freddy_FailApproachSteps") then timer.Remove("JOC_Freddy_FailApproachSteps") end
     JOC.Freddy_ChaseStarted = false
     JOC.Freddy_MusicBoxFinished = false
     
@@ -665,17 +701,40 @@ hook.Add("JOC_Animatronic_Flashed", "JOC_AI_Freddy_Flash", function(ent)
     -- 1. Play scream sound
     JOC.AI.Freddy.npcEnt:EmitSound("tjoc/animatronics/freddy/SFX_Office_FreddyFlash.ogg", 120, 100, 1, CHAN_AUTO, 0)
     
-    -- 2. Play Jumpscare Animation (Short)
+    -- 2. Play Jumpscare Animation (Single-shot only)
     -- Enforce jumpscare animation ownership to prevent NPC default animation override
     local animDelay = ForceSequenceLocked(JOC.AI.Freddy.npcEnt, "jumpscare", 1.9, 1.0)
     JOC.AI.Freddy.npcEnt.JOC_ActionLockUntil = CurTime() + animDelay
 
-    -- Retreat after flash (increased delay for better visual feedback)
+    -- Keep Freddy frozen on the final frame until despawn so the flash animation cannot loop/repeat.
+    local flashFreezeUntil = CurTime() + 6.0
+    JOC.AI.Freddy.npcEnt.JOC_AutoLoopSequence = false
+    JOC.AI.Freddy.npcEnt.JOC_ForcedAnimFreezeUntil = flashFreezeUntil
+    JOC.AI.Freddy.npcEnt.JOC_ForcedAnimUntil = flashFreezeUntil
+    JOC.AI.Freddy.npcEnt.JOC_AnimLockedUntil = flashFreezeUntil
+
+    -- Lock out Freddy's camera for the full flash/retreat window
+    local camID = JOC.AI.Freddy.CameraMap[currentPathName]
+    if camID then
+        local lockDuration = animDelay + 0.5
+        net.Start("JOC_Static_Effect")
+        net.WriteInt(camID, 4)
+        net.WriteFloat(lockDuration)
+        net.WriteString("Freddy")
+        net.Broadcast()
+    end
+
+    -- Close the flashed door exactly 1 second after the flash trigger.
+    timer.Simple(1.0, function()
+        if not active or not IsValid(JOC.AI.Freddy.npcEnt) then return end
+        if JOC.Doors and JOC.Doors.ForceClose then JOC.Doors.ForceClose(ent) end
+    end)
+
     -- Retreat after flash (synced to forced animation duration)
     timer.Simple(animDelay, function()
         if not active or not IsValid(JOC.AI.Freddy.npcEnt) then return end
         
-        -- Trigger camera static on the camera where Freddy was
+        -- Trigger camera static pulse on the camera where Freddy was
         local camID = JOC.AI.Freddy.CameraMap[currentPathName]
         if camID then
             net.Start("JOC_AI_Movement")
@@ -683,52 +742,60 @@ hook.Add("JOC_Animatronic_Flashed", "JOC_AI_Freddy_Flash", function(ent)
             net.Broadcast()
         end
         
-        -- Close door NOW
-        if JOC.Doors and JOC.Doors.ForceClose then JOC.Doors.ForceClose(ent) end
-        
         -- Delay actual despawn by 0.5 seconds (Door closes -> Wait -> Despawn)
         timer.Simple(0.5, function()
-             if not active then
-                JOC.AI.Freddy._FlashRetreatActive = nil
-                return
-             end
+            local finalizeID = "JOC_Freddy_FlashFinalize"
 
-            -- Cleanup visual/animation state before despawn
-            if IsValid(JOC.AI.Freddy.npcEnt) then
-                local fEnt = JOC.AI.Freddy.npcEnt
-                fEnt:SetPlaybackRate(1)
-                fEnt.JOC_ForcedAnimSeq = nil
-                fEnt.JOC_ForcedAnimName = nil
-                fEnt.JOC_ForcedAnimRate = nil
-                fEnt.JOC_ForcedAnimEndAt = nil
-                fEnt.JOC_ForcedAnimFreezeUntil = nil
-                fEnt.JOC_ForcedAnimFrozen = nil
-                fEnt.JOC_ForcedAnimUntil = nil
-                fEnt.JOC_AnimLockedUntil = nil
-                if IsValid(fEnt.FL_ENT) then
-                    fEnt.FL_ENT:SetKeyValue("lightcolor", "255 255 255 255")
-                    fEnt.FL_ENT:Input("TurnOn")
-                end
-                if IsValid(fEnt.DL_ENT) then
-                    fEnt.DL_ENT:SetKeyValue("_light", "255 255 255 255")
-                    fEnt.DL_ENT:Input("TurnOn")
-                end
-            end
-
-            -- Despawn Freddy immediately
-            if IsValid(JOC.AI.Freddy.npcEnt) then
-                JOC.AI.Freddy.npcEnt:Remove()
-                JOC.AI.Freddy.npcEnt = nil
-            end
-            
-            -- Release room and restart after brief delay
-            timer.Simple(0.3, function()
-                if active then
-                    if JOC.AI.ReleaseRoom then JOC.AI.ReleaseRoom(currentPathName) end
-                    print("[JOC] Freddy flashed! Calling Start() to begin cooldown...")
+            timer.Create(finalizeID, 0.15, 0, function()
+                if not active then
+                    timer.Remove(finalizeID)
                     JOC.AI.Freddy._FlashRetreatActive = nil
-                    JOC.AI.Freddy.Start(true) -- Suppress laugh after flash retreat
+                    return
                 end
+
+                if currentPathName and JOC.Doors and JOC.Doors.IsDoorSideStrictlyClosed and not JOC.Doors.IsDoorSideStrictlyClosed(currentPathName) then
+                    return
+                end
+
+                timer.Remove(finalizeID)
+
+                -- Cleanup visual/animation state before despawn
+                if IsValid(JOC.AI.Freddy.npcEnt) then
+                    local fEnt = JOC.AI.Freddy.npcEnt
+                    fEnt:SetPlaybackRate(1)
+                    fEnt.JOC_ForcedAnimSeq = nil
+                    fEnt.JOC_ForcedAnimName = nil
+                    fEnt.JOC_ForcedAnimRate = nil
+                    fEnt.JOC_ForcedAnimEndAt = nil
+                    fEnt.JOC_ForcedAnimFreezeUntil = nil
+                    fEnt.JOC_ForcedAnimFrozen = nil
+                    fEnt.JOC_ForcedAnimUntil = nil
+                    fEnt.JOC_AnimLockedUntil = nil
+                    if IsValid(fEnt.FL_ENT) then
+                        fEnt.FL_ENT:SetKeyValue("lightcolor", "255 255 255 255")
+                        fEnt.FL_ENT:Input("TurnOn")
+                    end
+                    if IsValid(fEnt.DL_ENT) then
+                        fEnt.DL_ENT:SetKeyValue("_light", "255 255 255 255")
+                        fEnt.DL_ENT:Input("TurnOn")
+                    end
+                end
+
+                -- Despawn Freddy immediately
+                if IsValid(JOC.AI.Freddy.npcEnt) then
+                    JOC.AI.Freddy.npcEnt:Remove()
+                    JOC.AI.Freddy.npcEnt = nil
+                end
+                
+                -- Release room and restart after brief delay
+                timer.Simple(0.3, function()
+                    if active then
+                        if JOC.AI.ReleaseRoom then JOC.AI.ReleaseRoom(currentPathName) end
+                        print("[JOC] Freddy flashed! Calling Start() to begin cooldown...")
+                        JOC.AI.Freddy._FlashRetreatActive = nil
+                        JOC.AI.Freddy.Start(true) -- Suppress laugh after flash retreat
+                    end
+                end)
             end)
         end)
     end) -- Closing parentheses for the 2.4s timer were missing/misaligned in my thoughtful reconstruction, need to ensure I match the file structure.
@@ -811,9 +878,46 @@ function JOC.AI.Freddy.StartGenericFailState()
                     local targetAng = threshold and threshold.ang or ent:GetAngles()
 
                     print("[JOC] !!! BLACKOUT ENDED: FREDDY CENTER-DOOR JUMPSCARE APPROACH !!!")
-                    GlideTo(ent, targetPos, targetAng, 0.7, function()
+
+                    local glideDuration = 0.7
+                    local moveSeq = ent:LookupSequence("run2")
+                    if not moveSeq or moveSeq == -1 then
+                        moveSeq = ent:LookupSequence("walk")
+                    end
+                    if moveSeq and moveSeq ~= -1 then
+                        ent:ResetSequence(moveSeq)
+                        ent:SetCycle(0)
+                        ent:SetPlaybackRate(1.15)
+                    end
+
+                    timer.Remove("JOC_Freddy_FailApproachSteps")
+                    timer.Create("JOC_Freddy_FailApproachSteps", 0.32, 0, function()
+                        if not IsValid(ent) or not JOC.FailStateTriggered then
+                            timer.Remove("JOC_Freddy_FailApproachSteps")
+                            return
+                        end
+                        ent:EmitSound("tjoc/SFX_RoboStep" .. math.random(1, 3) .. ".ogg", 75, 100, 1, CHAN_AUTO, 0, 31)
+                    end)
+
+                    GlideTo(ent, targetPos, targetAng, glideDuration, function()
+                        timer.Remove("JOC_Freddy_FailApproachSteps")
                         if not IsValid(ent) then return end
-                        if JOC.TriggerGlobalJumpscare then
+
+                        local victim = nil
+                        for _, ply in ipairs(player.GetHumans()) do
+                            if IsValid(ply) and ply:Alive() then
+                                victim = ply
+                                break
+                            end
+                        end
+
+                        if IsValid(victim) and ent.JumpscareEntity and ent.CallInCoroutine then
+                            ent:CallInCoroutine(function(self, target)
+                                if IsValid(self) and IsValid(target) then
+                                    self:JumpscareEntity(target)
+                                end
+                            end, victim)
+                        elseif JOC.TriggerGlobalJumpscare then
                             JOC.TriggerGlobalJumpscare("FreddyFailState", ent, nil, 0)
                         end
                     end)

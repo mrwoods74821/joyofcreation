@@ -21,6 +21,36 @@ if SERVER then
         end
     end
 
+    -- Shared occupancy/priority helpers
+    function JOC.AI.GetFreddyRoomStage()
+        if JOC.AI.Freddy and JOC.AI.Freddy.GetCurrentRoomAndStage then
+            local room, stage = JOC.AI.Freddy.GetCurrentRoomAndStage()
+            return room, stage or 0
+        end
+        return nil, 0
+    end
+
+    -- Bonnie/Foxy may share with Freddy unless Freddy is stage 3 on that room.
+    function JOC.AI.CanBonnieOrFoxyUseRoom(room)
+        if not room then return false end
+        local freddyRoom, freddyStage = JOC.AI.GetFreddyRoomStage()
+        if freddyRoom == room and (freddyStage or 0) >= 3 then
+            return false
+        end
+        return true
+    end
+
+    -- Freddy cannot advance to stage 3 if Bonnie/Foxy are currently in this room.
+    function JOC.AI.CanFreddyAdvanceToStage3(room)
+        if not room then return false end
+        local bonnieRoom = (JOC.AI.Bonnie and JOC.AI.Bonnie.GetCurrentRoom and JOC.AI.Bonnie.GetCurrentRoom()) or nil
+        local foxyRoom = (JOC.AI.Foxy and JOC.AI.Foxy.GetCurrentRoom and JOC.AI.Foxy.GetCurrentRoom()) or nil
+
+        if bonnieRoom == room then return false end
+        if foxyRoom == room then return false end
+        return true
+    end
+
     function JOC.DespawnAllNPCs()
         if JOC.AI.Freddy and JOC.AI.Freddy.Stop then JOC.AI.Freddy.Stop() end
         if JOC.AI.Bonnie and JOC.AI.Bonnie.Stop then JOC.AI.Bonnie.Stop() end

@@ -298,8 +298,8 @@ hook.Add( "PostDrawOpaqueRenderables", "JOC_CameraTVDraw", function()
             local intensity = math.Clamp( (staticFade - 1) / 10, 0, 1 )
             local sData = camStaticData[currentView]
             
-            -- Solid Backdrop (Gray by default, Black for Foxy stun)
-            if sData and sData.type == "Foxy" then
+            -- Solid Backdrop (Gray by default, Black for Foxy/Freddy static)
+            if sData and (sData.type == "Foxy" or sData.type == "Freddy") then
                 surface.SetDrawColor( 0, 0, 0, 255 * intensity )
             else
                 surface.SetDrawColor( 40, 40, 40, 255 * intensity )

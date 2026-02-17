@@ -342,25 +342,31 @@ function JOC.AI.Foxy.Spawn()
     for _, s in ipairs(allSpots) do
         local camID = JOC.AI.Foxy.CameraMap[s]
         
-        -- CRITICAL: Unified Room Occupancy Check
+        -- Occupancy policy:
+        -- - Bonnie/Foxy cannot stack on each other
+        -- - Foxy may share Freddy's camera unless Freddy is already at stage 3 on that side
         local occupant = JOC.AI.GetRoomOccupant and JOC.AI.GetRoomOccupant(s)
         local doorBusy = (JOC.Doors and JOC.Doors.IsDoorBusy and JOC.Doors.IsDoorBusy(s))
+        local canUseRoom = (JOC.AI and JOC.AI.CanBonnieOrFoxyUseRoom and JOC.AI.CanBonnieOrFoxyUseRoom(s)) or true
 
-        -- Visibility Constraint (Bug 4)
-        local doorName = nil
-        if s == "Left" then doorName = "lr_doorleft"
-        elseif s == "Center" then doorName = "lr_doubledoor1"
-        elseif s == "Right" then doorName = "lr_doorright" end
+        local freddyRoom, freddyStage = nil, 0
+        if JOC.AI and JOC.AI.GetFreddyRoomStage then
+            freddyRoom, freddyStage = JOC.AI.GetFreddyRoomStage()
+        end
+
+        local blockedByOccupant = occupant and occupant ~= "Freddy"
+        local blockedByFreddyStage3 = (freddyRoom == s and (freddyStage or 0) >= 3)
         
-        local doorEnt = JOC.Doors.GetDoorByName(doorName)
-        local doorOpen = doorEnt and not JOC.Doors.IsDoorFullyClosed(doorEnt)
+        local sideClosed = JOC.Doors and JOC.Doors.IsDoorSideStrictlyClosed and JOC.Doors.IsDoorSideStrictlyClosed(s)
 
-        if occupant then
+        if blockedByOccupant then
              print("[JOC] Skipping Foxy spawn at " .. s .. " - " .. occupant .. " is there.")
+        elseif blockedByFreddyStage3 or not canUseRoom then
+             print("[JOC] Skipping Foxy spawn at " .. s .. " - Freddy is already stage 3 there.")
         elseif doorBusy then
              print("[JOC] Skipping Foxy spawn at " .. s .. " - Door is busy.")
-        elseif doorOpen then
-             print("[JOC] Skipping Foxy spawn at " .. s .. " - Door is OPEN.")
+        elseif not sideClosed then
+             print("[JOC] Skipping Foxy spawn at " .. s .. " - Door is NOT fully closed.")
         else
             table.insert(validSpots, s)
         end
@@ -458,6 +464,14 @@ end
 
 -- Logic: Despawn Foxy
 function JOC.AI.Foxy.Despawn(scheduleNext)
+    -- Enforce strict closed-door visibility rule for disappear transitions
+    if currentPathName and JOC.Doors and JOC.Doors.IsDoorSideStrictlyClosed and not JOC.Doors.IsDoorSideStrictlyClosed(currentPathName) then
+        timer.Create("JOC_Foxy_DespawnRetry", 0.15, 1, function()
+            JOC.AI.Foxy.Despawn(scheduleNext)
+        end)
+        return
+    end
+
     print("[JOC] Foxy Despawning. ScheduleNext: " .. tostring(scheduleNext))
     
     if IsValid(npcEnt) then 
@@ -508,6 +522,20 @@ function JOC.AI.Foxy.IsAtDoor(doorEnt)
 
     -- Fallback distance check
     return doorEnt:GetPos():DistToSqr(npcEnt:GetPos()) < 200 * 200
+end
+
+-- API: Block door interaction while Foxy is in break/retreat/chase animation windows at this door
+function JOC.AI.Foxy.IsBusyAtDoor(doorEnt)
+    if not IsValid(npcEnt) or not currentPathName then return false end
+
+    local doorSide = JOC.Doors.GetDoorSide(doorEnt)
+    if not doorSide or doorSide ~= currentPathName then return false end
+
+    if npcEnt.JOC_IsLeaving then return true end
+    if npcEnt.JOC_IsChasing then return true end
+    if (npcEnt.JOC_ActionLockUntil or 0) > CurTime() then return true end
+
+    return false
 end
 
 -- API: Get Current Room
@@ -640,39 +668,38 @@ net.Receive("JOC_Foxy_LookedAt", function(len, ply)
     end
 
     -- 1. Play retreat animation once (forced lock to prevent default override)
-    local retreatAnimDelay = ForceSequenceLocked(npcEnt, "lightscare", 1.2, 1.0)
-    npcEnt.JOC_ActionLockUntil = CurTime() + retreatAnimDelay
+    local retreatAnimLock = ForceSequenceLocked(npcEnt, "lightscare", 1.2, 1.0)
+    npcEnt.JOC_ActionLockUntil = CurTime() + retreatAnimLock
 
     -- 2. Broadcast Scream (Global/Camera-local)
     net.Start("JOC_Foxy_Scream")
     net.Broadcast()
     
-    -- Broadcast Localized Static AFTER initial startle (synced to animation)
-    timer.Simple(retreatAnimDelay, function()
-        if not IsValid(npcEnt) then return end
-        
-        local camID = JOC.AI.Foxy.CameraMap[currentPathName] or 0
+    -- Broadcast Localized Static with a 1s delay after trigger.
+    local camID = JOC.AI.Foxy.CameraMap[currentPathName] or 0
+    timer.Simple(1.0, function()
+        if not active then return end
         net.Start("JOC_Static_Effect")
         net.WriteInt(camID, 4) -- Target Camera
-        net.WriteFloat(2.5) -- Duration
+        net.WriteFloat(2.0) -- Duration
         net.WriteString("Foxy") -- Special Type (Black Background + Broken Sounds)
         net.Broadcast()
+    end)
+    
+    -- FOXY DISAPPEARS 1s after looked-at trigger (independent of animation-finish timing).
+    timer.Simple(1.0, function()
+        if not IsValid(npcEnt) then return end
         
-        -- FOXY DISAPPEARS 1s after static starts (t=2.0s total)
-        timer.Simple(1.0, function()
-            if not IsValid(npcEnt) then return end
-            
-            -- Play World Move Sound at his position
-            npcEnt:EmitSound("tjoc/animatronics/foxy/SFX_Office_FoxyMove.ogg", 100, 100, 1, CHAN_AUTO, 0, 31)
-            
-            JOC.AI.Foxy.Despawn(true)
-        end)
+        -- Play World Move Sound at his position
+        npcEnt:EmitSound("tjoc/animatronics/foxy/SFX_Office_FoxyMove.ogg", 100, 100, 1, CHAN_AUTO, 0, 31)
+        
+        JOC.AI.Foxy.Despawn(true)
+    end)
 
-        -- Broadcast Movement "Static Blast" sound exactly when static ends (2.5s)
-        timer.Simple(2.5, function()
-             net.Start("JOC_AI_Movement")
-             net.WriteInt(camID, 4)
-             net.Broadcast()
-        end)
+    -- Broadcast Movement "Static Blast" sound exactly when delayed static ends (1.0s delay + 2.0s static)
+    timer.Simple(3.0, function()
+         net.Start("JOC_AI_Movement")
+         net.WriteInt(camID, 4)
+         net.Broadcast()
     end)
 end)

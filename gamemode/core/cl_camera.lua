@@ -654,8 +654,8 @@ hook.Add( "Think", "JOC_CameraInteraction_Think", function()
                         local dirToHead = (headPos - camPos):GetNormalized()
                         local dot = camForward:Dot(dirToHead)
                         
-                        -- Tightened detection cone: 0.966 (~15 degrees) vs previous 0.985 (~10 degrees)
-                        if dot > 0.966 and not bEnt._JOC_LookedAt then
+                        -- Wider detection cone for easier face reaction: 0.93 (~21 degrees)
+                        if dot > 0.93 and not bEnt._JOC_LookedAt then
                             local tr = util.TraceLine({
                                 start = camPos,
                                 endpos = headPos,
@@ -709,8 +709,8 @@ hook.Add( "Think", "JOC_CameraInteraction_Think", function()
                         local dirToHead = (headPos - camPos):GetNormalized()
                         local dot = camForward:Dot(dirToHead)
                         
-                        -- Tightened detection cone: 0.966 (~15 degrees) vs previous 0.85 (~30 degrees)
-                        if dot > 0.966 then
+                        -- Wider detection cone for easier face reaction: 0.93 (~21 degrees)
+                        if dot > 0.93 then
                             local traceStart = camPos + dirToHead * 10
                             local tr = util.TraceLine({
                                 start = traceStart,
@@ -994,6 +994,11 @@ hook.Add("Think", "JOC_CameraStaticSounds_Think", function()
 end)
 
 hook.Add( "CalcView", "JOC_CameraInteraction_View", function( ply, pos, ang, fov )
+    -- Never override jumpscare camera POV
+    if IsValid(ply) and ply:GetNWBool("JOC_InJumpscare", false) then
+        return
+    end
+
     if focusLerp > 0.01 then
         local view = {}
         local targetPos = uiPos + uiAng:Up() * 55 

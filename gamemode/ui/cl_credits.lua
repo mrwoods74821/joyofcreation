@@ -35,6 +35,7 @@ local credits = {
         "Geozek (Assets)",
         "MisterSpringtrap Gaming (Assets)",
         "shortnamesalex (Assets)",
+        "Master Oogway (Assets)",
         "Bnuymare (Sounds)",
         "cantwait4theviolence (Sounds)",
         "Those Nights at Rachel's (Sounds)",
@@ -87,73 +88,83 @@ hook.Add( "PostDrawTranslucentRenderables", "JOC_CreditsDraw", function()
         local y = -h / 2
 
         -- Scroll & Delay Logic
-        local delay = JOC.Config.CreditDelay
-        local elapsed = CurTime() - JOC.CreditsStartTime
-        local scrollSpeed = 30 
-        
-        local alpha = math.Clamp( elapsed / 2 * 255, 0, 255 ) -- 2s fade in starting immediately
+        local delay = JOC.Config.CreditDelay or 0
+        local rawElapsed = CurTime() - JOC.CreditsStartTime
+        local elapsed = math.max(0, rawElapsed - delay)
+        local scrollSpeed = 30
+        local fadeInTime = 2
+
+        local alpha = math.Clamp( (rawElapsed / fadeInTime) * 255, 0, 255 )
+
+        -- Layout constants
+        local titleMat = Material( "tjoc/tjoc_title.png", "smooth noclamp" )
+        local tw, th = 600, 300
+        local gapAfterTitle = 50
+        local categorySpacing = 60
+        local nameSpacing = 40
+        local groupSpacing = 50
+        local thanksGap = 200
+
+        -- Precompute full credits content height (without THANKS block)
+        local contentHeight = th + gapAfterTitle
+        for _, group in ipairs( credits ) do
+            contentHeight = contentHeight + categorySpacing
+            contentHeight = contentHeight + (#group.names * nameSpacing)
+            contentHeight = contentHeight + groupSpacing
+        end
 
         local scrollY = uiHeight - (elapsed * scrollSpeed)
 
         -- Title Image
-        local titleMat = Material( "tjoc/tjoc_title.png", "smooth noclamp" )
-        local tw, th = 600, 300
         surface.SetMaterial( titleMat )
         surface.SetDrawColor( 255, 255, 255, alpha )
         surface.DrawTexturedRect( -tw / 2, scrollY, tw, th )
 
-        local curY = scrollY + th + 50
+        local curY = scrollY + th + gapAfterTitle
 
         for _, group in ipairs( credits ) do
             draw.SimpleText( string.upper(group.category), "JOC_CreditsCategory", 0, curY, Color( 255, 255, 255, alpha ), TEXT_ALIGN_CENTER )
-            curY = curY + 60
+            curY = curY + categorySpacing
             
             for _, name in ipairs( group.names ) do
                 draw.SimpleText( name, "JOC_CreditsName", 0, curY, Color( 255, 255, 255, alpha ), TEXT_ALIGN_CENTER )
-                curY = curY + 40
+                curY = curY + nameSpacing
             end
             
-            curY = curY + 50
+            curY = curY + groupSpacing
         end
 
-        -- "THANKS FOR PLAYING" logic
-        local thanksY = curY + 200
-        local thanksAlpha = alpha
-        
-        -- If the credits have finished scrolling off the top
-        if curY < -h/2 then
-            -- Stop "THANKS FOR PLAYING" at center
-            local stopPoint = 0
-            local timeSinceLastItem = (JOC.ThanksStartTime or CurTime()) - (JOC.ThanksStartTime or CurTime()) -- Placeholder logic start
-            
+        -- "THANKS FOR PLAYING" starts only once full credits content has scrolled off-screen
+        local creditsTailY = scrollY + contentHeight
+        if creditsTailY < -h/2 then
             if not JOC.ThanksStartTime then
                 JOC.ThanksStartTime = CurTime()
             end
 
             local tElapsed = CurTime() - JOC.ThanksStartTime
-            local currentThanksY = h/2 - (tElapsed * scrollSpeed)
-            
-            if currentThanksY < stopPoint then
-                currentThanksY = stopPoint
-                
-                -- Stay for 2 seconds then fade out
-                if tElapsed > (h/2 / scrollSpeed) + 2 then
-                    thanksAlpha = math.Clamp( alpha - ((tElapsed - (h/2 / scrollSpeed) - 2) * 255), 0, 255 )
-                    
-                    if thanksAlpha <= 0 then
-                        if not JOC.CreditsFinished then
-                            JOC.CreditsFinished = true
-                            JOC.CreditsOpen = false
-                            JOC.ThanksStartTime = nil
-                            local mode = GAMEMODE or GM
-                            JOC.MainMenuOpen = true
-                            JOC.MenuFadeInStartTime = CurTime()
-                        end
-                    end
+            local thanksTravelTime = (h / 2) / scrollSpeed
+            local thanksHoldTime = 2
+            local thanksFadeOutTime = 1.5
+
+            local currentThanksY = math.max(0, h/2 - (tElapsed * scrollSpeed))
+            local thanksAlpha = 255
+
+            if tElapsed > thanksTravelTime + thanksHoldTime then
+                local fadeElapsed = tElapsed - (thanksTravelTime + thanksHoldTime)
+                thanksAlpha = math.Clamp(255 - ((fadeElapsed / thanksFadeOutTime) * 255), 0, 255)
+
+                if thanksAlpha <= 0 then
+                    JOC.CreditsFinished = true
+                    JOC.CreditsOpen = false
+                    JOC.ThanksStartTime = nil
+                    JOC.MainMenuOpen = true
+                    JOC.MenuFadeInStartTime = CurTime()
                 end
             end
-            
+
             draw.SimpleText( "THANKS FOR PLAYING", "JOC_CreditsCategory", 0, currentThanksY, Color( 255, 255, 255, thanksAlpha ), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER )
+        else
+            JOC.ThanksStartTime = nil
         end
 
     cam.End3D2D()

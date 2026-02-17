@@ -38,6 +38,12 @@ JOC.AI.Freddy.CameraMap = {
     ["Right"] = 2
 }
 
+-- Freddy only uses center-door pre-jumpscare threshold.
+JOC.AI.Freddy.JumpscareThreshold = {
+    pos = Vector(123.935226, -277.567322, 65.031250),
+    ang = Angle(0, 90, 0)
+}
+
 local currentPathName = nil
 local currentStage = 0
 JOC.AI.Freddy.npcEnt = nil
@@ -61,6 +67,33 @@ local function SnapToGround(ent, pos)
         return tr.HitPos + Vector(0, 0, 1) -- Add a tiny bit of height to prevent sticking
     end
     return pos
+end
+
+local function GlideTo(ent, targetPos, targetAng, duration, callback)
+    if not IsValid(ent) then return end
+    local startPos = ent:GetPos()
+    local startAng = ent:GetAngles()
+    local startTime = CurTime()
+
+    local hookID = "JOC_Freddy_Glide_" .. ent:EntIndex()
+    hook.Add("Think", hookID, function()
+        if not IsValid(ent) then
+            hook.Remove("Think", hookID)
+            return
+        end
+
+        local fraction = math.Clamp((CurTime() - startTime) / math.max(duration or 0.01, 0.01), 0, 1)
+        local currentPos = LerpVector(fraction, startPos, targetPos)
+        local currentAng = LerpAngle(fraction, startAng, targetAng)
+
+        ent:SetPos(SnapToGround(ent, currentPos))
+        ent:SetAngles(currentAng)
+
+        if fraction >= 1 then
+            hook.Remove("Think", hookID)
+            if callback then callback() end
+        end
+    end)
 end
 
 -- Helper: Lockdown AI (Using DrGBase Official Method)
@@ -104,6 +137,101 @@ local function LockdownAI(ent)
     if ent.StopMoving then ent:StopMoving() end
 end
 
+local function SetLockedIdleAnimation(ent)
+    if not IsValid(ent) then return end
+    local idleName = ent.IdleAnimation or "idle"
+    local idleSeq = ent:LookupSequence(idleName)
+    if not idleSeq or idleSeq == -1 then
+        idleSeq = ent:LookupSequence("idle")
+    end
+    if idleSeq and idleSeq ~= -1 then
+        ent:ResetSequence(idleSeq)
+        ent:SetCycle(0)
+        ent:SetPlaybackRate(ent.IdleAnimRate or 1)
+    else
+        ent:ResetSequenceInfo()
+        ent:SetPlaybackRate(1)
+    end
+end
+
+-- Helper: Force Sequence Playback (prevents DrGBase/default anim override)
+local function ForceSequenceLocked(ent, sequenceName, fallbackDuration, playbackRate)
+    if not IsValid(ent) then return 0 end
+
+    local seq = ent:LookupSequence(sequenceName or "")
+    if not seq or seq == -1 then
+        return fallbackDuration or 0
+    end
+
+    local seqDuration = ent:SequenceDuration(seq)
+    if not seqDuration or seqDuration <= 0 then
+        seqDuration = fallbackDuration or 1
+    end
+
+    local playDuration = math.max(seqDuration, 0.05)
+    local freezeHold = 0.15
+    local totalLock = playDuration + freezeHold
+    local now = CurTime()
+
+    ent.JOC_ForcedAnimSeq = seq
+    ent.JOC_ForcedAnimName = sequenceName
+    ent.JOC_ForcedAnimRate = playbackRate or 1
+    ent.JOC_ForcedAnimEndAt = now + playDuration
+    ent.JOC_ForcedAnimFreezeUntil = now + totalLock
+    ent.JOC_ForcedAnimFrozen = false
+    ent.JOC_ForcedAnimUntil = ent.JOC_ForcedAnimFreezeUntil
+    ent.JOC_AnimLockedUntil = ent.JOC_ForcedAnimFreezeUntil
+    ent.AutomaticFrameAdvance = true
+    ent.HasStopped = true
+
+    if ent.JOC_ForceAnimHookID then
+        hook.Remove("Think", ent.JOC_ForceAnimHookID)
+    end
+
+    ent:ResetSequence(seq)
+    ent:SetCycle(0)
+    ent:SetPlaybackRate(ent.JOC_ForcedAnimRate)
+
+    local hookID = "JOC_ForceAnimOneShot_" .. ent:EntIndex()
+    ent.JOC_ForceAnimHookID = hookID
+
+    hook.Add("Think", hookID, function()
+        if not IsValid(ent) then
+            hook.Remove("Think", hookID)
+            return
+        end
+
+        if not ent.JOC_ForcedAnimFreezeUntil then
+            hook.Remove("Think", hookID)
+            return
+        end
+
+        if (not ent.JOC_ForcedAnimFrozen) and ent.JOC_ForcedAnimEndAt and CurTime() >= ent.JOC_ForcedAnimEndAt then
+            ent.JOC_ForcedAnimFrozen = true
+            ent:SetCycle(1)
+            ent:SetPlaybackRate(0)
+        end
+
+        if CurTime() >= ent.JOC_ForcedAnimFreezeUntil then
+            ent:SetPlaybackRate(1)
+            ent.JOC_ForcedAnimSeq = nil
+            ent.JOC_ForcedAnimName = nil
+            ent.JOC_ForcedAnimRate = nil
+            ent.JOC_ForcedAnimEndAt = nil
+            ent.JOC_ForcedAnimFreezeUntil = nil
+            ent.JOC_ForcedAnimFrozen = nil
+            ent.JOC_ForcedAnimUntil = nil
+            ent.JOC_AnimLockedUntil = nil
+            if ent.JOC_ForceAnimHookID == hookID then
+                ent.JOC_ForceAnimHookID = nil
+            end
+            hook.Remove("Think", hookID)
+        end
+    end)
+
+    return totalLock
+end
+
 -- Helper: Unlock AI (Restore for Chase Mode - Using DrGBase Official Method)
 local function UnlockAI(ent)
     print("[JOC] Unlocking Freddy AI... (Waiting 1s)")
@@ -124,11 +252,25 @@ local function UnlockAI(ent)
         ent:SetCustomCollisionCheck(true) -- CRITICAL for ShouldCollide hook
         ent:DrawShadow(true)
         
-        -- Cleanup animation hook
+        -- Cleanup animation hooks/locks from forced one-shot animation
         if ent.JOC_AnimHookID then
             hook.Remove("Think", ent.JOC_AnimHookID)
             ent.JOC_AnimHookID = nil
         end
+        if ent.JOC_ForceAnimHookID then
+            hook.Remove("Think", ent.JOC_ForceAnimHookID)
+            ent.JOC_ForceAnimHookID = nil
+        end
+
+        ent.JOC_ForcedAnimSeq = nil
+        ent.JOC_ForcedAnimName = nil
+        ent.JOC_ForcedAnimRate = nil
+        ent.JOC_ForcedAnimEndAt = nil
+        ent.JOC_ForcedAnimFreezeUntil = nil
+        ent.JOC_ForcedAnimFrozen = nil
+        ent.JOC_ForcedAnimUntil = nil
+        ent.JOC_AnimLockedUntil = nil
+        ent.AutomaticFrameAdvance = true
         
         -- Locomotor Reset
         ent:SetVelocity(Vector(0, 0, 0))
@@ -140,8 +282,20 @@ local function UnlockAI(ent)
         -- Animation Cleanup
         ent.HasStopped = false
         ent.JOC_IsChasing = true
+        ent.JOC_JustUnlockedUntil = CurTime() + 1.0
         ent:SetPlaybackRate(1.0)
         ent:ResetSequenceInfo()
+
+        -- Force immediate visible chase animation handoff
+        local chaseSeq = ent:LookupSequence("run2")
+        if not chaseSeq or chaseSeq == -1 then
+            chaseSeq = ent:LookupSequence("walk")
+        end
+        if chaseSeq and chaseSeq ~= -1 then
+            ent:ResetSequence(chaseSeq)
+            ent:SetCycle(0)
+            ent:SetPlaybackRate(ent.RunAnimRate or 1)
+        end
         
         -- Restore Sounds (if silenced during music box)
         if ent._JOC_OldIdleSounds then
@@ -272,6 +426,7 @@ function JOC.AI.Freddy.Move()
     local finalPos = SnapToGround(JOC.AI.Freddy.npcEnt, stageData.pos)
     JOC.AI.Freddy.npcEnt:SetPos(finalPos)
     JOC.AI.Freddy.npcEnt:SetAngles(stageData.ang)
+    SetLockedIdleAnimation(JOC.AI.Freddy.npcEnt)
     
     -- CRITICAL: Ensure AI remains locked during normal gameplay
     -- AI should only be unlocked during the final chase sequence
@@ -325,9 +480,8 @@ function JOC.AI.Freddy.Start(suppressInitialLaugh, initialDelay)
     currentStage = 0
     JOC.AI.Freddy.CurrentStage = 0
     
-    -- Pick a random path that isn't occupied
-    local paths = {"Left", "Right", "Center"}
-    table.Shuffle(paths)
+    -- Freddy only comes from center doors.
+    local paths = {"Center"}
     
     local foundPath = nil
     for _, p in ipairs(paths) do
@@ -481,6 +635,8 @@ hook.Add("JOC_Animatronic_Flashed", "JOC_AI_Freddy_Flash", function(ent)
     if not active or not IsValid(JOC.AI.Freddy.npcEnt) or JOC.FailStateTriggered then return end
     
     if currentStage < 3 then return end
+    if JOC.AI.Freddy._FlashRetreatActive then return end
+    if (JOC.AI.Freddy.npcEnt.JOC_ActionLockUntil or 0) > CurTime() then return end
     
     local doorName = ent:GetName() or "unknown"
     local expectedPath = nil
@@ -491,6 +647,7 @@ hook.Add("JOC_Animatronic_Flashed", "JOC_AI_Freddy_Flash", function(ent)
     if expectedPath ~= currentPathName then return end
     
     print("[JOC] Freddy Flashed! Retreating...")
+    JOC.AI.Freddy._FlashRetreatActive = true
     
     -- CRITICAL: Cancel the default auto-close timer so the door stays open until the slam
     if JOC.Doors and JOC.Doors.CancelAutoClose then
@@ -509,17 +666,13 @@ hook.Add("JOC_Animatronic_Flashed", "JOC_AI_Freddy_Flash", function(ent)
     JOC.AI.Freddy.npcEnt:EmitSound("tjoc/animatronics/freddy/SFX_Office_FreddyFlash.ogg", 120, 100, 1, CHAN_AUTO, 0)
     
     -- 2. Play Jumpscare Animation (Short)
-    local seq = ent:LookupSequence("jumpscare")
-    if seq and seq ~= -1 then
-        ent.AutomaticFrameAdvance = true
-        ent:ResetSequence(seq)
-        ent:SetCycle(0)
-        ent:SetPlaybackRate(1.0)
-    end
-    
+    -- Enforce jumpscare animation ownership to prevent NPC default animation override
+    local animDelay = ForceSequenceLocked(JOC.AI.Freddy.npcEnt, "jumpscare", 1.9, 1.0)
+    JOC.AI.Freddy.npcEnt.JOC_ActionLockUntil = CurTime() + animDelay
+
     -- Retreat after flash (increased delay for better visual feedback)
-    -- Retreat after flash (1.9s delay for animation/scream)
-    timer.Simple(1.9, function()
+    -- Retreat after flash (synced to forced animation duration)
+    timer.Simple(animDelay, function()
         if not active or not IsValid(JOC.AI.Freddy.npcEnt) then return end
         
         -- Trigger camera static on the camera where Freddy was
@@ -535,7 +688,32 @@ hook.Add("JOC_Animatronic_Flashed", "JOC_AI_Freddy_Flash", function(ent)
         
         -- Delay actual despawn by 0.5 seconds (Door closes -> Wait -> Despawn)
         timer.Simple(0.5, function()
-             if not active then return end
+             if not active then
+                JOC.AI.Freddy._FlashRetreatActive = nil
+                return
+             end
+
+            -- Cleanup visual/animation state before despawn
+            if IsValid(JOC.AI.Freddy.npcEnt) then
+                local fEnt = JOC.AI.Freddy.npcEnt
+                fEnt:SetPlaybackRate(1)
+                fEnt.JOC_ForcedAnimSeq = nil
+                fEnt.JOC_ForcedAnimName = nil
+                fEnt.JOC_ForcedAnimRate = nil
+                fEnt.JOC_ForcedAnimEndAt = nil
+                fEnt.JOC_ForcedAnimFreezeUntil = nil
+                fEnt.JOC_ForcedAnimFrozen = nil
+                fEnt.JOC_ForcedAnimUntil = nil
+                fEnt.JOC_AnimLockedUntil = nil
+                if IsValid(fEnt.FL_ENT) then
+                    fEnt.FL_ENT:SetKeyValue("lightcolor", "255 255 255 255")
+                    fEnt.FL_ENT:Input("TurnOn")
+                end
+                if IsValid(fEnt.DL_ENT) then
+                    fEnt.DL_ENT:SetKeyValue("_light", "255 255 255 255")
+                    fEnt.DL_ENT:Input("TurnOn")
+                end
+            end
 
             -- Despawn Freddy immediately
             if IsValid(JOC.AI.Freddy.npcEnt) then
@@ -548,6 +726,7 @@ hook.Add("JOC_Animatronic_Flashed", "JOC_AI_Freddy_Flash", function(ent)
                 if active then
                     if JOC.AI.ReleaseRoom then JOC.AI.ReleaseRoom(currentPathName) end
                     print("[JOC] Freddy flashed! Calling Start() to begin cooldown...")
+                    JOC.AI.Freddy._FlashRetreatActive = nil
                     JOC.AI.Freddy.Start(true) -- Suppress laugh after flash retreat
                 end
             end)
@@ -616,19 +795,28 @@ function JOC.AI.Freddy.StartGenericFailState()
             
             timer.Simple(10, function()
                 if IsValid(ent) and JOC.FailStateTriggered then
-                    JOC.Freddy_ChaseStarted = true
+                    JOC.Freddy_ChaseStarted = false
                     
-                    if IsValid(ent.FL_ENT) then 
-                        ent.FL_ENT:SetKeyValue("brightness", "1") 
-                        ent.FL_ENT:Input("TurnOn") 
+                    if IsValid(ent.FL_ENT) then
+                        ent.FL_ENT:SetKeyValue("brightness", "1")
+                        ent.FL_ENT:Input("TurnOn")
                     end
-                    if IsValid(ent.DL_ENT) then 
-                        ent.DL_ENT:SetKeyValue("brightness", "0.5") 
+                    if IsValid(ent.DL_ENT) then
+                        ent.DL_ENT:SetKeyValue("brightness", "0.5")
                         ent.DL_ENT:Input("TurnOn") -- Steady light after music box
                     end
                     
-                    print("[JOC] !!! BLACKOUT ENDED: FREDDY IS CHASING !!!")
-                    UnlockAI(ent)
+                    local threshold = JOC.AI.Freddy.JumpscareThreshold
+                    local targetPos = threshold and threshold.pos or ent:GetPos()
+                    local targetAng = threshold and threshold.ang or ent:GetAngles()
+
+                    print("[JOC] !!! BLACKOUT ENDED: FREDDY CENTER-DOOR JUMPSCARE APPROACH !!!")
+                    GlideTo(ent, targetPos, targetAng, 0.7, function()
+                        if not IsValid(ent) then return end
+                        if JOC.TriggerGlobalJumpscare then
+                            JOC.TriggerGlobalJumpscare("FreddyFailState", ent, nil, 0)
+                        end
+                    end)
                 end
             end)
         end

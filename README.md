@@ -166,6 +166,10 @@ A custom Garry's Mod gamemode recreating the mechanics of "The Joy of Creation".
 - [x] Fix freddy not following navmesh
 - [x] Fix Freddy teleporting when chasing instead of running normally
 - [x] Fix Bonnie & Foxy not moving when chasing
-- [ ] Fix animatronics not doing forced animations
+- [X] Fix animatronics not doing forced animations
 - [x] Fix Bonnie and Foxy not reacting to being looked at
 - [x] Fix getting kicked off cameras when bonnie breaks it
+- [x] Fix NPCs idle animations
+- [x] Fix jumpscare perspective
+- [x] Fix chase animations
+- [x] Fix NPCs getting stuck on left door

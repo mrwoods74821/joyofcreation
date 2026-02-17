@@ -67,3 +67,14 @@ hook.Add("CreateMove", "JOC_LimitViewAngle", function(cmd)
         cmd:SetViewAngles(ang)
     end
 end)
+
+if CLIENT then
+    -- Hide other players only while the global jumpscare sequence is active.
+    hook.Add("ShouldDrawPlayer", "JOC_HidePlayersDuringJumpscare", function(ply)
+        if not GetGlobalBool("JOC_HidePlayersDuringJumpscare", false) then return end
+        if not IsValid(LocalPlayer()) then return end
+        if ply == LocalPlayer() then return end
+
+        return false
+    end)
+end

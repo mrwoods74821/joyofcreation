@@ -9,7 +9,7 @@ JOC.AI.Bonnie.Class = "npc_drg_ignited_bonnie"
 JOC.AI.Bonnie.Positions = {
     ["Right"] = { pos = Vector(-151.905533, -292.697479, 65.031250), ang = Angle(0, 50, 0) },
     ["Center"] = { pos = Vector(117.810463, -399.656158, 64.031250), ang = Angle(0, 130, 0) },
-    ["Left"] = { pos = Vector(395.108307, -271.772583, 64.031250), ang = Angle(0, 150, 0) }
+    ["Left"] = { pos = Vector(-247.958664, -271.772583, 65.031250), ang = Angle(0, 150, 0) }
 }
 
 -- Camera Mapping (Name -> ID)
@@ -140,6 +140,101 @@ local function LockdownAI(ent)
     if ent.StopMoving then ent:StopMoving() end
 end
 
+local function SetLockedIdleAnimation(ent)
+    if not IsValid(ent) then return end
+    local idleName = ent.IdleAnimation or "idle"
+    local idleSeq = ent:LookupSequence(idleName)
+    if not idleSeq or idleSeq == -1 then
+        idleSeq = ent:LookupSequence("idle")
+    end
+    if idleSeq and idleSeq ~= -1 then
+        ent:ResetSequence(idleSeq)
+        ent:SetCycle(0)
+        ent:SetPlaybackRate(ent.IdleAnimRate or 1)
+    else
+        ent:ResetSequenceInfo()
+        ent:SetPlaybackRate(1)
+    end
+end
+
+-- Helper: Force Sequence Playback (prevents DrGBase/default anim override)
+local function ForceSequenceLocked(ent, sequenceName, fallbackDuration, playbackRate)
+    if not IsValid(ent) then return 0 end
+
+    local seq = ent:LookupSequence(sequenceName or "")
+    if not seq or seq == -1 then
+        return fallbackDuration or 0
+    end
+
+    local seqDuration = ent:SequenceDuration(seq)
+    if not seqDuration or seqDuration <= 0 then
+        seqDuration = fallbackDuration or 1
+    end
+
+    local playDuration = math.max(seqDuration, 0.05)
+    local freezeHold = 0.15
+    local totalLock = playDuration + freezeHold
+    local now = CurTime()
+
+    ent.JOC_ForcedAnimSeq = seq
+    ent.JOC_ForcedAnimName = sequenceName
+    ent.JOC_ForcedAnimRate = playbackRate or 1
+    ent.JOC_ForcedAnimEndAt = now + playDuration
+    ent.JOC_ForcedAnimFreezeUntil = now + totalLock
+    ent.JOC_ForcedAnimFrozen = false
+    ent.JOC_ForcedAnimUntil = ent.JOC_ForcedAnimFreezeUntil
+    ent.JOC_AnimLockedUntil = ent.JOC_ForcedAnimFreezeUntil
+    ent.AutomaticFrameAdvance = true
+    ent.HasStopped = true
+
+    if ent.JOC_ForceAnimHookID then
+        hook.Remove("Think", ent.JOC_ForceAnimHookID)
+    end
+
+    ent:ResetSequence(seq)
+    ent:SetCycle(0)
+    ent:SetPlaybackRate(ent.JOC_ForcedAnimRate)
+
+    local hookID = "JOC_ForceAnimOneShot_" .. ent:EntIndex()
+    ent.JOC_ForceAnimHookID = hookID
+
+    hook.Add("Think", hookID, function()
+        if not IsValid(ent) then
+            hook.Remove("Think", hookID)
+            return
+        end
+
+        if not ent.JOC_ForcedAnimFreezeUntil then
+            hook.Remove("Think", hookID)
+            return
+        end
+
+        if (not ent.JOC_ForcedAnimFrozen) and ent.JOC_ForcedAnimEndAt and CurTime() >= ent.JOC_ForcedAnimEndAt then
+            ent.JOC_ForcedAnimFrozen = true
+            ent:SetCycle(1)
+            ent:SetPlaybackRate(0)
+        end
+
+        if CurTime() >= ent.JOC_ForcedAnimFreezeUntil then
+            ent:SetPlaybackRate(1)
+            ent.JOC_ForcedAnimSeq = nil
+            ent.JOC_ForcedAnimName = nil
+            ent.JOC_ForcedAnimRate = nil
+            ent.JOC_ForcedAnimEndAt = nil
+            ent.JOC_ForcedAnimFreezeUntil = nil
+            ent.JOC_ForcedAnimFrozen = nil
+            ent.JOC_ForcedAnimUntil = nil
+            ent.JOC_AnimLockedUntil = nil
+            if ent.JOC_ForceAnimHookID == hookID then
+                ent.JOC_ForceAnimHookID = nil
+            end
+            hook.Remove("Think", hookID)
+        end
+    end)
+
+    return totalLock
+end
+
 -- Helper: Unlock AI
 local function UnlockAI(ent)
     local function RestoreLogic()
@@ -158,41 +253,75 @@ local function UnlockAI(ent)
         ent:SetCustomCollisionCheck(true)
         ent:DrawShadow(true)
         
-        -- Cleanup animation hook
+        -- Cleanup animation hooks/locks from forced one-shot animation
         if ent.JOC_AnimHookID then
             hook.Remove("Think", ent.JOC_AnimHookID)
             ent.JOC_AnimHookID = nil
         end
-        
-        -- Locomotor Reset
+        if ent.JOC_ForceAnimHookID then
+            hook.Remove("Think", ent.JOC_ForceAnimHookID)
+            ent.JOC_ForceAnimHookID = nil
+        end
+
+        ent.JOC_ForcedAnimSeq = nil
+        ent.JOC_ForcedAnimName = nil
+        ent.JOC_ForcedAnimRate = nil
+        ent.JOC_ForcedAnimEndAt = nil
+        ent.JOC_ForcedAnimFreezeUntil = nil
+        ent.JOC_ForcedAnimFrozen = nil
+        ent.JOC_ForcedAnimUntil = nil
+        ent.JOC_AnimLockedUntil = nil
+        ent.AutomaticFrameAdvance = true
+
+        -- Locomotor Reset and anti-stuck handoff
         ent:SetVelocity(Vector(0, 0, 0))
         if ent.loco and ent.loco.ClearStuck then ent.loco:ClearStuck() end
+        ent:SetPos(SnapToGround(ent, ent:GetPos() + ent:GetForward() * 12))
 
         ent.JOC_IsChasing = true
+        ent.JOC_JustUnlockedUntil = CurTime() + 0.6
         isAttacking = false 
+        ent.HasStopped = false
         ent:SetPlaybackRate(1.0)
         ent:ResetSequenceInfo()
-        
-        -- Target nearest player
-        local plys = player.GetHumans()
-        local nearest = nil
-        local minDist = math.huge
-        local currentPos = ent:GetPos()
 
-        for _, p in ipairs(plys) do
-            if IsValid(p) and p:Alive() then
-                local dist = currentPos:DistToSqr(p:GetPos())
-                if dist < minDist then
-                    minDist = dist
-                    nearest = p
+        -- Force immediate visible chase animation handoff
+        local chaseSeq = ent:LookupSequence("walk2")
+        if not chaseSeq or chaseSeq == -1 then
+            chaseSeq = ent:LookupSequence("walk")
+        end
+        if chaseSeq and chaseSeq ~= -1 then
+            ent:ResetSequence(chaseSeq)
+            ent:SetCycle(0)
+            ent:SetPlaybackRate(ent.RunAnimRate or 1)
+        end
+        
+        -- Target nearest player (small delay for stable nav handoff)
+        timer.Simple(0.08, function()
+            if not IsValid(ent) then return end
+            ent:SetVelocity(Vector(0, 0, 0))
+            if ent.loco and ent.loco.ClearStuck then ent.loco:ClearStuck() end
+
+            local plys = player.GetHumans()
+            local nearest = nil
+            local minDist = math.huge
+            local currentPos = ent:GetPos()
+
+            for _, p in ipairs(plys) do
+                if IsValid(p) and p:Alive() then
+                    local dist = currentPos:DistToSqr(p:GetPos())
+                    if dist < minDist then
+                        minDist = dist
+                        nearest = p
+                    end
                 end
             end
-        end
 
-        if IsValid(nearest) then
-            ent:SetEnemy(nearest)
-            print("[JOC] Bonnie AI Unlocked and Targeting: " .. nearest:Nick())
-        end
+            if IsValid(nearest) then
+                ent:SetEnemy(nearest)
+                print("[JOC] Bonnie AI Unlocked and Targeting: " .. nearest:Nick())
+            end
+        end)
     end
 
     -- CENTER DOOR EXCEPTION: Instant Unlock
@@ -202,10 +331,16 @@ local function UnlockAI(ent)
         return
     end
 
-    -- SIDE DOORS: Smooth Walking Glide
+    -- SIDE DOORS: side-correct glide thresholds
     print("[JOC] Bonnie at " .. (currentPathName or "Side") .. ": Gliding to threshold.")
-    local targetPos = Vector(283.995239, -274.602173, 65.031250)
-    local targetAng = Angle(0, 180, 0)
+    local targetPos, targetAng
+    if currentPathName == "Left" then
+        targetPos = Vector(248.907959, -247.958664, 65.031250)
+        targetAng = Angle(0, -180, 0)
+    else -- Right
+        targetPos = Vector(-44.523098, -279.406189, 65.031250)
+        targetAng = Angle(0, 0, 0)
+    end
 
     -- Set Walk Animation for the glide
     local walkSeq = ent:LookupSequence("walk")
@@ -221,7 +356,7 @@ end
 
 -- Logic: Spawn Bonnie (Activate)
 function JOC.AI.Bonnie.Spawn()
-    if not active then return end -- Should only spawn if game is active
+    if not active or JOC.FailStateTriggered then return end -- Should only spawn if game is active
     
     -- Pick Random Spot (Filter out Freddy's Current Stage 3 Location)
     local allSpots = {"Right", "Center", "Left"}
@@ -285,6 +420,7 @@ function JOC.AI.Bonnie.Spawn()
         local finalPos = SnapToGround(npcEnt, data.pos)
         npcEnt:SetPos(finalPos)
         npcEnt:SetAngles(data.ang)
+        SetLockedIdleAnimation(npcEnt)
         
         -- Play Arrival Sounds
         JOC.AI.Bonnie.PlaySound(finalPos)
@@ -368,7 +504,7 @@ function JOC.AI.Bonnie.Despawn(scheduleNext)
     net.WriteEntity(NULL)
     net.Broadcast()
     
-    if scheduleNext and active then
+    if scheduleNext and active and not JOC.FailStateTriggered then
         local params = JOC.GetCurrentPhaseParams()
         local spawnRange = params.BonnieSpawn or {45, 90}
         local nextSpawn = math.random(spawnRange[1], spawnRange[2])
@@ -403,6 +539,7 @@ function JOC.AI.Bonnie.GetCurrentRoom()
 end
 
 function JOC.AI.Bonnie.Start()
+    if JOC.FailStateTriggered then return end
     -- Bonnie now starts immediately for testing
     active = true
     JOC.AI.Bonnie.Despawn(false) -- Reset
@@ -423,35 +560,62 @@ function JOC.AI.Bonnie.Stop()
     JOC.AI.Bonnie.Despawn(false)
 end
 
--- API: Trigger Chase Sequence (Called by door opening)
+-- API: Trigger Door-Punish Jumpscare (Called by door opening)
 function JOC.AI.Bonnie.TriggerChase(ply)
-    if not active or not IsValid(npcEnt) or isAttacking then return end
-    
-    -- Despawn Freddy if he's active
-    if JOC.AI.Freddy and JOC.AI.Freddy.Despawn then
-        JOC.AI.Freddy.Despawn()
-    end
-    
-    print("[JOC] Bonnie Chase Triggered (5s delay).")
-    
-    -- Stop despawn timer immediately
+    if JOC.FailStateTriggered or not active or not IsValid(npcEnt) or isAttacking then return end
+    if (npcEnt.JOC_ActionLockUntil or 0) > CurTime() then return end
+
+    isAttacking = true
     timer.Remove("JOC_Bonnie_Despawn")
-    
-    -- Interaction Animation Immediately during delay
-    local seqID = npcEnt:LookupSequence("jumpscare")
-    if seqID and seqID ~= -1 then
-        npcEnt.AutomaticFrameAdvance = true
-        npcEnt:ResetSequence(seqID)
-        npcEnt:SetCycle(0)
-        npcEnt:SetPlaybackRate(1.0)
+    npcEnt.JOC_IsChasing = false
+
+    -- Move Bonnie to an in-your-face threshold first so the player sees the attack.
+    local targetPos, targetAng
+    if currentPathName == "Left" then
+        targetPos = Vector(248.907959, -247.958664, 65.031250)
+        targetAng = Angle(0, -180, 0)
+    elseif currentPathName == "Right" then
+        targetPos = Vector(-44.523098, -279.406189, 65.031250)
+        targetAng = Angle(0, 0, 0)
+    else
+        targetPos = Vector(123.935226, -277.567322, 65.031250)
+        targetAng = Angle(0, 90, 0)
     end
-    
-    -- 1-Second Window to Run
-    timer.Simple(1, function()
+
+    local moveSeq = npcEnt:LookupSequence("walk")
+    if moveSeq and moveSeq ~= -1 then
+        npcEnt:ResetSequence(moveSeq)
+        npcEnt:SetCycle(0)
+        npcEnt:SetPlaybackRate(1.2)
+    end
+
+    GlideTo(npcEnt, targetPos, targetAng, 0.7, function()
         if not IsValid(npcEnt) then return end
-        
-        -- Unlock AI (handles targeting)
-        UnlockAI(npcEnt)
+
+        npcEnt.JOC_ActionLockUntil = CurTime() + 1.6
+
+        -- Keep camera-specific scare feedback in sync with the door punish sequence.
+        net.Start("JOC_Bonnie_AttackStart")
+        net.Broadcast()
+
+        -- Use entity-native jumpscare flow in DrGBase coroutine context.
+        if IsValid(ply) and npcEnt.JumpscareEntity and npcEnt.CallInCoroutine then
+            npcEnt:CallInCoroutine(function(self, victim)
+                if IsValid(self) and IsValid(victim) then
+                    self:JumpscareEntity(victim)
+                end
+            end, ply)
+        elseif JOC.TriggerGlobalJumpscare then
+            -- Safety fallback if coroutine API is unavailable.
+            JOC.TriggerGlobalJumpscare("BonnieDoor", npcEnt, nil, 1.0)
+        end
+
+        -- End the round after Bonnie's entity jumpscare has had time to play.
+        timer.Simple(1.35, function()
+            if not JOC.RoundEnding and JOC.TriggerGlobalJumpscare then
+                JOC.TriggerGlobalJumpscare("BonnieDoor", npcEnt, nil, 0)
+            end
+        end)
     end)
 end
 
@@ -461,9 +625,10 @@ hook.Add("JOC_GameStop", "JOC_AI_Bonnie_Stop", function() JOC.AI.Bonnie.Stop() e
 
 -- Net Handler: Player Looked At Bonnie
 net.Receive("JOC_Bonnie_LookedAt", function(len, ply)
-    if not active or not IsValid(npcEnt) or isAttacking or npcEnt.JOC_IsChasing then 
+    if JOC.FailStateTriggered or not active or not IsValid(npcEnt) or isAttacking or npcEnt.JOC_IsChasing then 
         return 
     end
+    if (npcEnt.JOC_ActionLockUntil or 0) > CurTime() then return end
     
     isAttacking = true
     npcEnt.JOC_IsChasing = true
@@ -473,16 +638,8 @@ net.Receive("JOC_Bonnie_LookedAt", function(len, ply)
     
     -- 1. Trigger Attack Animation / "Jumpscare"
     -- Get duration to match camera break exactly
-    local seqID = npcEnt:LookupSequence("jumpscare")
-    local duration = 2.0 -- Default fallback
-    
-    if seqID and seqID ~= -1 then
-        npcEnt.AutomaticFrameAdvance = true
-        npcEnt:ResetSequence(seqID)
-        npcEnt:SetCycle(0)
-        npcEnt:SetPlaybackRate(1.0)
-        duration = npcEnt:SequenceDuration(seqID)
-    end
+    local duration = ForceSequenceLocked(npcEnt, "jumpscare", 2.0, 1.0)
+    npcEnt.JOC_ActionLockUntil = CurTime() + duration
     
     print("[JOC] Player " .. ply:Nick() .. " detected Bonnie at " .. (currentPathName or "unknown") .. ". Playing animation (" .. math.Round(duration, 2) .. "s)")
 

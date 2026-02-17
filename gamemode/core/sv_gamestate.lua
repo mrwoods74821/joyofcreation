@@ -34,6 +34,59 @@ if SERVER then
     util.AddNetworkString("JOC_Camera_Enable")
     util.AddNetworkString("JOC_Camera_ForceExit")
     util.AddNetworkString("JOC_PhoneCall_Stop")
+
+    function JOC.TriggerGlobalJumpscare(reason, attackerEnt, soundPath, delay)
+        if JOC.RoundEnding then return end
+        JOC.RoundEnding = true
+        SetGlobalBool("JOC_HidePlayersDuringJumpscare", true)
+
+        print("[JOC] GLOBAL JUMPSCARE TRIGGERED: " .. tostring(reason or "Unknown"))
+
+        -- Force everyone out of cameras immediately
+        net.Start("JOC_Camera_Disable")
+        net.Broadcast()
+
+        if IsValid(JOC.CameraUser) then
+            net.Start("JOC_Camera_ForceExit")
+            net.Send(JOC.CameraUser)
+            JOC.CameraUser:SetNWBool("JOC_UsingCameras", false)
+            JOC.CameraUser = nil
+        end
+
+        -- Optional audio cue (world + client global)
+        if soundPath and soundPath ~= "" then
+            if IsValid(attackerEnt) then
+                attackerEnt:EmitSound(soundPath, 100, 100, 1, CHAN_AUTO, 0, 31)
+            end
+
+            net.Start("JOC_GFreddyLaugh")
+            net.WriteString(soundPath)
+            net.Broadcast()
+        end
+
+        local function FinishRoundNow()
+            if JOC.DespawnAllNPCs then
+                JOC.DespawnAllNPCs()
+            end
+
+            for _, ply in ipairs(player.GetHumans()) do
+                if IsValid(ply) and ply:Alive() then
+                    ply:Kill()
+                end
+            end
+
+            hook.Run("JOC_GameStop")
+        end
+
+        local preDelay = math.max(tonumber(delay) or 0, 0)
+        if preDelay > 0 then
+            timer.Simple(preDelay, function()
+                FinishRoundNow()
+            end)
+        else
+            FinishRoundNow()
+        end
+    end
     
     local posterModel = "models/ofek105/tjoc_posters.mdl"
     local normalSkins = {0, 2, 4, 5}
@@ -165,6 +218,8 @@ if SERVER then
     hook.Add("JOC_GameStart", "JOC_Gamestate_Reset", function()
         JOC.Flashes = 0
         JOC.FailStateTriggered = false
+        JOC.RoundEnding = false
+        SetGlobalBool("JOC_HidePlayersDuringJumpscare", false)
         JOC.AI.OccupiedRooms = {}
         
         -- Reset LightStyle to Normal ("m")
@@ -203,6 +258,11 @@ if SERVER then
 
         -- Start the timer
         JOC.StartFailTimer()
+    end)
+
+    hook.Add("JOC_GameStop", "JOC_Gamestate_ClearJumpscareHideFlag", function()
+        JOC.RoundEnding = false
+        SetGlobalBool("JOC_HidePlayersDuringJumpscare", false)
     end)
 
     -- Capture default skins on map load

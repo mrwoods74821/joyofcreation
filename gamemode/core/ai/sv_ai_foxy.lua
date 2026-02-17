@@ -117,6 +117,101 @@ local function GlideTo(ent, targetPos, targetAng, duration, callback)
     end)
 end
 
+local function SetLockedIdleAnimation(ent)
+    if not IsValid(ent) then return end
+    local idleName = ent.IdleAnimation or "idle"
+    local idleSeq = ent:LookupSequence(idleName)
+    if not idleSeq or idleSeq == -1 then
+        idleSeq = ent:LookupSequence("idle")
+    end
+    if idleSeq and idleSeq ~= -1 then
+        ent:ResetSequence(idleSeq)
+        ent:SetCycle(0)
+        ent:SetPlaybackRate(ent.IdleAnimRate or 1)
+    else
+        ent:ResetSequenceInfo()
+        ent:SetPlaybackRate(1)
+    end
+end
+
+-- Helper: Force Sequence Playback (prevents DrGBase/default anim override)
+local function ForceSequenceLocked(ent, sequenceName, fallbackDuration, playbackRate)
+    if not IsValid(ent) then return 0 end
+
+    local seq = ent:LookupSequence(sequenceName or "")
+    if not seq or seq == -1 then
+        return fallbackDuration or 0
+    end
+
+    local seqDuration = ent:SequenceDuration(seq)
+    if not seqDuration or seqDuration <= 0 then
+        seqDuration = fallbackDuration or 1
+    end
+
+    local playDuration = math.max(seqDuration, 0.05)
+    local freezeHold = 0.15
+    local totalLock = playDuration + freezeHold
+    local now = CurTime()
+
+    ent.JOC_ForcedAnimSeq = seq
+    ent.JOC_ForcedAnimName = sequenceName
+    ent.JOC_ForcedAnimRate = playbackRate or 1
+    ent.JOC_ForcedAnimEndAt = now + playDuration
+    ent.JOC_ForcedAnimFreezeUntil = now + totalLock
+    ent.JOC_ForcedAnimFrozen = false
+    ent.JOC_ForcedAnimUntil = ent.JOC_ForcedAnimFreezeUntil
+    ent.JOC_AnimLockedUntil = ent.JOC_ForcedAnimFreezeUntil
+    ent.AutomaticFrameAdvance = true
+    ent.HasStopped = true
+
+    if ent.JOC_ForceAnimHookID then
+        hook.Remove("Think", ent.JOC_ForceAnimHookID)
+    end
+
+    ent:ResetSequence(seq)
+    ent:SetCycle(0)
+    ent:SetPlaybackRate(ent.JOC_ForcedAnimRate)
+
+    local hookID = "JOC_ForceAnimOneShot_" .. ent:EntIndex()
+    ent.JOC_ForceAnimHookID = hookID
+
+    hook.Add("Think", hookID, function()
+        if not IsValid(ent) then
+            hook.Remove("Think", hookID)
+            return
+        end
+
+        if not ent.JOC_ForcedAnimFreezeUntil then
+            hook.Remove("Think", hookID)
+            return
+        end
+
+        if (not ent.JOC_ForcedAnimFrozen) and ent.JOC_ForcedAnimEndAt and CurTime() >= ent.JOC_ForcedAnimEndAt then
+            ent.JOC_ForcedAnimFrozen = true
+            ent:SetCycle(1)
+            ent:SetPlaybackRate(0)
+        end
+
+        if CurTime() >= ent.JOC_ForcedAnimFreezeUntil then
+            ent:SetPlaybackRate(1)
+            ent.JOC_ForcedAnimSeq = nil
+            ent.JOC_ForcedAnimName = nil
+            ent.JOC_ForcedAnimRate = nil
+            ent.JOC_ForcedAnimEndAt = nil
+            ent.JOC_ForcedAnimFreezeUntil = nil
+            ent.JOC_ForcedAnimFrozen = nil
+            ent.JOC_ForcedAnimUntil = nil
+            ent.JOC_AnimLockedUntil = nil
+            if ent.JOC_ForceAnimHookID == hookID then
+                ent.JOC_ForceAnimHookID = nil
+            end
+            hook.Remove("Think", hookID)
+        end
+    end)
+
+    return totalLock
+end
+
 -- Helper: Unlock AI
 local function UnlockAI(ent)
     local function RestoreLogic()
@@ -135,41 +230,75 @@ local function UnlockAI(ent)
         ent:SetCustomCollisionCheck(true)
         ent:DrawShadow(true)
         
-        -- Cleanup animation tick hook from LockdownAI
+        -- Cleanup animation hooks/locks from forced one-shot animation
         if ent.JOC_AnimHookID then
             hook.Remove("Think", ent.JOC_AnimHookID)
             ent.JOC_AnimHookID = nil
         end
-        
-        -- Locomotor Reset
+        if ent.JOC_ForceAnimHookID then
+            hook.Remove("Think", ent.JOC_ForceAnimHookID)
+            ent.JOC_ForceAnimHookID = nil
+        end
+
+        ent.JOC_ForcedAnimSeq = nil
+        ent.JOC_ForcedAnimName = nil
+        ent.JOC_ForcedAnimRate = nil
+        ent.JOC_ForcedAnimEndAt = nil
+        ent.JOC_ForcedAnimFreezeUntil = nil
+        ent.JOC_ForcedAnimFrozen = nil
+        ent.JOC_ForcedAnimUntil = nil
+        ent.JOC_AnimLockedUntil = nil
+        ent.AutomaticFrameAdvance = true
+
+        -- Locomotor Reset and anti-stuck handoff
         ent:SetVelocity(Vector(0, 0, 0))
         if ent.loco and ent.loco.ClearStuck then ent.loco:ClearStuck() end
+        ent:SetPos(SnapToGround(ent, ent:GetPos() + ent:GetForward() * 12))
 
         ent.JOC_IsChasing = true
+        ent.JOC_JustUnlockedUntil = CurTime() + 0.6
         isLeaving = false
+        ent.HasStopped = false
         ent:SetPlaybackRate(1.0)
         ent:ResetSequenceInfo()
-        
-        -- Target nearest player
-        local plys = player.GetHumans()
-        local nearest = nil
-        local minDist = math.huge
-        local currentPos = ent:GetPos()
 
-        for _, p in ipairs(plys) do
-            if IsValid(p) and p:Alive() then
-                local dist = currentPos:DistToSqr(p:GetPos())
-                if dist < minDist then
-                    minDist = dist
-                    nearest = p
+        -- Force immediate visible chase animation handoff
+        local chaseSeq = ent:LookupSequence("run2")
+        if not chaseSeq or chaseSeq == -1 then
+            chaseSeq = ent:LookupSequence("walk")
+        end
+        if chaseSeq and chaseSeq ~= -1 then
+            ent:ResetSequence(chaseSeq)
+            ent:SetCycle(0)
+            ent:SetPlaybackRate(ent.RunAnimRate or 1)
+        end
+        
+        -- Target nearest player (small delay for stable nav handoff)
+        timer.Simple(0.08, function()
+            if not IsValid(ent) then return end
+            ent:SetVelocity(Vector(0, 0, 0))
+            if ent.loco and ent.loco.ClearStuck then ent.loco:ClearStuck() end
+
+            local plys = player.GetHumans()
+            local nearest = nil
+            local minDist = math.huge
+            local currentPos = ent:GetPos()
+
+            for _, p in ipairs(plys) do
+                if IsValid(p) and p:Alive() then
+                    local dist = currentPos:DistToSqr(p:GetPos())
+                    if dist < minDist then
+                        minDist = dist
+                        nearest = p
+                    end
                 end
             end
-        end
 
-        if IsValid(nearest) then
-            ent:SetEnemy(nearest)
-            print("[JOC] Foxy AI Unlocked and Targeted: " .. nearest:Nick())
-        end
+            if IsValid(nearest) then
+                ent:SetEnemy(nearest)
+                print("[JOC] Foxy AI Unlocked and Targeted: " .. nearest:Nick())
+            end
+        end)
     end
 
     -- CENTER DOOR EXCEPTION: Instant Unlock
@@ -179,10 +308,16 @@ local function UnlockAI(ent)
         return
     end
 
-    -- SIDE DOORS: Smooth Walking Glide
+    -- SIDE DOORS: side-correct glide thresholds
     print("[JOC] Foxy at " .. (currentPathName or "Side") .. ": Gliding to threshold.")
-    local targetPos = Vector(-44.523098, -279.406189, 65.031250)
-    local targetAng = Angle(0, 0, 0)
+    local targetPos, targetAng
+    if currentPathName == "Left" then
+        targetPos = Vector(248.907959, -247.958664, 65.031250)
+        targetAng = Angle(0, -180, 0)
+    else -- Right
+        targetPos = Vector(-44.523098, -279.406189, 65.031250)
+        targetAng = Angle(0, 0, 0)
+    end
     
     -- Set Run Animation for the glide
     local runSeq = ent:LookupSequence("run2")
@@ -199,7 +334,7 @@ end
 
 -- Logic: Spawn Foxy
 function JOC.AI.Foxy.Spawn()
-    if not active then return end
+    if not active or JOC.FailStateTriggered then return end
     
     local allSpots = {"Right", "Center", "Left"}
     local validSpots = {}
@@ -263,6 +398,7 @@ function JOC.AI.Foxy.Spawn()
         local finalPos = SnapToGround(npcEnt, data.pos)
         npcEnt:SetPos(finalPos)
         npcEnt:SetAngles(data.ang)
+        SetLockedIdleAnimation(npcEnt)
 
         
         -- Tell Client
@@ -350,7 +486,7 @@ function JOC.AI.Foxy.Despawn(scheduleNext)
     net.WriteEntity(NULL)
     net.Broadcast()
     
-    if scheduleNext and active then
+    if scheduleNext and active and not JOC.FailStateTriggered then
         local params = JOC.GetCurrentPhaseParams()
         local spawnRange = params.FoxySpawn or {50, 100}
         local nextSpawn = math.random(spawnRange[1], spawnRange[2])
@@ -381,6 +517,7 @@ end
 
 -- Lifecycle
 function JOC.AI.Foxy.Start()
+    if JOC.FailStateTriggered then return end
     -- Foxy now starts immediately for testing
 
     active = true
@@ -402,46 +539,77 @@ function JOC.AI.Foxy.Stop()
     JOC.AI.Foxy.Despawn(false)
 end
 
--- API: Trigger Chase Sequence (Called by door opening)
+-- API: Trigger Door-Punish Jumpscare (Called by door opening)
 function JOC.AI.Foxy.TriggerChase(ply)
-    if not active or not IsValid(npcEnt) or npcEnt.JOC_IsLeaving then return end
-    
-    -- Despawn Freddy if he's active
-    if JOC.AI.Freddy and JOC.AI.Freddy.Despawn then
-        JOC.AI.Freddy.Despawn()
-    end
-    
-    print("[JOC] Foxy Chase Triggered (5s delay).")
-    
-    -- Stop despawn timer immediately
+    if JOC.FailStateTriggered or not active or not IsValid(npcEnt) or npcEnt.JOC_IsLeaving then return end
+    if (npcEnt.JOC_ActionLockUntil or 0) > CurTime() then return end
+
+    npcEnt.JOC_IsLeaving = true
+    npcEnt.JOC_IsChasing = false
     timer.Remove("JOC_Foxy_Despawn")
-    
-    -- RED EYES & LIGHTS IMMEDIATELY
+    timer.Remove("JOC_Foxy_AutoChase")
+
+    -- Keep red-eye presentation for door punish sequence.
     npcEnt:SetNW2Float("Foxy_ChaseMode", 2)
-    if IsValid(npcEnt.FL_ENT) then 
-        npcEnt.FL_ENT:SetKeyValue("lightcolor", "255 0 0 255") 
-        npcEnt.FL_ENT:Input("TurnOn") 
+    if IsValid(npcEnt.FL_ENT) then
+        npcEnt.FL_ENT:SetKeyValue("lightcolor", "255 0 0 255")
+        npcEnt.FL_ENT:Input("TurnOn")
     end
-    if IsValid(npcEnt.DL_ENT) then 
-        npcEnt.DL_ENT:SetKeyValue("_light", "255 0 0 255") 
+    if IsValid(npcEnt.DL_ENT) then
+        npcEnt.DL_ENT:SetKeyValue("_light", "255 0 0 255")
         npcEnt.DL_ENT:Input("TurnOn")
     end
-    
-    -- Interaction Animation Immediately during delay
-    local seqID = npcEnt:LookupSequence("jumpscare")
-    if seqID and seqID ~= -1 then
-        npcEnt.AutomaticFrameAdvance = true
-        npcEnt:ResetSequence(seqID)
-        npcEnt:SetCycle(0)
-        npcEnt:SetPlaybackRate(1.0)
+
+    -- Move Foxy to the door threshold first.
+    local targetPos, targetAng
+    if currentPathName == "Left" then
+        targetPos = Vector(248.907959, -247.958664, 65.031250)
+        targetAng = Angle(0, -180, 0)
+    elseif currentPathName == "Right" then
+        targetPos = Vector(-44.523098, -279.406189, 65.031250)
+        targetAng = Angle(0, 0, 0)
+    else
+        targetPos = Vector(123.935226, -277.567322, 65.031250)
+        targetAng = Angle(0, 90, 0)
     end
-    
-    -- 1-Second Window to Run
-    timer.Simple(1, function()
+
+    local runSeq = npcEnt:LookupSequence("run2")
+    if not runSeq or runSeq == -1 then
+        runSeq = npcEnt:LookupSequence("walk")
+    end
+    if runSeq and runSeq ~= -1 then
+        npcEnt:ResetSequence(runSeq)
+        npcEnt:SetCycle(0)
+        npcEnt:SetPlaybackRate(1.25)
+    end
+
+    GlideTo(npcEnt, targetPos, targetAng, 0.65, function()
         if not IsValid(npcEnt) then return end
-        
-        -- Unlock AI
-        UnlockAI(npcEnt)
+
+        npcEnt.JOC_ActionLockUntil = CurTime() + 1.6
+
+        -- Camera/audio sting while Foxy attacks.
+        net.Start("JOC_Foxy_Scream")
+        net.Broadcast()
+
+        -- Use entity-native jumpscare flow in DrGBase coroutine context.
+        if IsValid(ply) and npcEnt.JumpscareEntity and npcEnt.CallInCoroutine then
+            npcEnt:CallInCoroutine(function(self, victim)
+                if IsValid(self) and IsValid(victim) then
+                    self:JumpscareEntity(victim)
+                end
+            end, ply)
+        elseif JOC.TriggerGlobalJumpscare then
+            -- Safety fallback if coroutine API is unavailable.
+            JOC.TriggerGlobalJumpscare("FoxyDoor", npcEnt, nil, 1.0)
+        end
+
+        -- End the round after Foxy's entity jumpscare has had time to play.
+        timer.Simple(1.35, function()
+            if not JOC.RoundEnding and JOC.TriggerGlobalJumpscare then
+                JOC.TriggerGlobalJumpscare("FoxyDoor", npcEnt, nil, 0)
+            end
+        end)
     end)
 end
 
@@ -450,7 +618,8 @@ hook.Add("JOC_GameStop", "JOC_AI_Foxy_Stop", function() JOC.AI.Foxy.Stop() end)
 
 -- Net Handler: Player Looked At Foxy
 net.Receive("JOC_Foxy_LookedAt", function(len, ply)
-    if not active or not IsValid(npcEnt) or npcEnt.JOC_IsLeaving or npcEnt.JOC_IsChasing then return end
+    if JOC.FailStateTriggered or not active or not IsValid(npcEnt) or npcEnt.JOC_IsLeaving or npcEnt.JOC_IsChasing then return end
+    if (npcEnt.JOC_ActionLockUntil or 0) > CurTime() then return end
     
     npcEnt.JOC_IsLeaving = true
     npcEnt.JOC_IsChasing = true
@@ -470,21 +639,16 @@ net.Receive("JOC_Foxy_LookedAt", function(len, ply)
         npcEnt.DL_ENT:Input("TurnOn")
     end
 
-    -- 1. Play Jumpscare Animation
-    local seq = npcEnt:LookupSequence("jumpscare")
-    if seq and seq ~= -1 then
-        npcEnt.AutomaticFrameAdvance = true
-        npcEnt:ResetSequence(seq)
-        npcEnt:SetCycle(0)
-        npcEnt:SetPlaybackRate(1.0)
-    end
+    -- 1. Play retreat animation once (forced lock to prevent default override)
+    local retreatAnimDelay = ForceSequenceLocked(npcEnt, "lightscare", 1.2, 1.0)
+    npcEnt.JOC_ActionLockUntil = CurTime() + retreatAnimDelay
 
     -- 2. Broadcast Scream (Global/Camera-local)
     net.Start("JOC_Foxy_Scream")
     net.Broadcast()
     
-        -- Broadcast Localized Static AFTER initial startle (1s delay)
-    timer.Simple(1.0, function()
+    -- Broadcast Localized Static AFTER initial startle (synced to animation)
+    timer.Simple(retreatAnimDelay, function()
         if not IsValid(npcEnt) then return end
         
         local camID = JOC.AI.Foxy.CameraMap[currentPathName] or 0

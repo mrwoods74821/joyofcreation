@@ -23,7 +23,6 @@ JOC.AI.Foxy.CameraMap = {
 local currentPathName = nil
 local npcEnt = nil
 local active = false
-local isLeaving = false
 
 -- Networking
 if SERVER then
@@ -211,126 +210,6 @@ local function ForceSequenceLocked(ent, sequenceName, fallbackDuration, playback
 
     return totalLock
 end
-
--- Helper: Unlock AI
-local function UnlockAI(ent)
-    local function RestoreLogic()
-        if not IsValid(ent) then return end
-        print("[JOC] Foxy AI Restoration Complete.")
-        
-        -- Restore DrGBase AI
-        if ent.SetAIDisabled then ent:SetAIDisabled(false) end
-        ent.DRG_NoAI = false
-        
-        -- Restore movement and collision
-        ent:SetModelScale(1.15)
-        ent:SetMoveType(ent._JOC_OldMoveType or MOVETYPE_STEP)
-        ent:SetNotSolid(false)
-        ent:SetCollisionGroup(COLLISION_GROUP_NPC)
-        ent:SetCustomCollisionCheck(true)
-        ent:DrawShadow(true)
-        
-        -- Cleanup animation hooks/locks from forced one-shot animation
-        if ent.JOC_AnimHookID then
-            hook.Remove("Think", ent.JOC_AnimHookID)
-            ent.JOC_AnimHookID = nil
-        end
-        if ent.JOC_ForceAnimHookID then
-            hook.Remove("Think", ent.JOC_ForceAnimHookID)
-            ent.JOC_ForceAnimHookID = nil
-        end
-
-        ent.JOC_ForcedAnimSeq = nil
-        ent.JOC_ForcedAnimName = nil
-        ent.JOC_ForcedAnimRate = nil
-        ent.JOC_ForcedAnimEndAt = nil
-        ent.JOC_ForcedAnimFreezeUntil = nil
-        ent.JOC_ForcedAnimFrozen = nil
-        ent.JOC_ForcedAnimUntil = nil
-        ent.JOC_AnimLockedUntil = nil
-        ent.AutomaticFrameAdvance = true
-
-        -- Locomotor Reset and anti-stuck handoff
-        ent:SetVelocity(Vector(0, 0, 0))
-        if ent.loco and ent.loco.ClearStuck then ent.loco:ClearStuck() end
-        ent:SetPos(SnapToGround(ent, ent:GetPos() + ent:GetForward() * 12))
-
-        ent.JOC_IsChasing = true
-        ent.JOC_JustUnlockedUntil = CurTime() + 0.6
-        isLeaving = false
-        ent.HasStopped = false
-        ent:SetPlaybackRate(1.0)
-        ent:ResetSequenceInfo()
-
-        -- Force immediate visible chase animation handoff
-        local chaseSeq = ent:LookupSequence("run2")
-        if not chaseSeq or chaseSeq == -1 then
-            chaseSeq = ent:LookupSequence("walk")
-        end
-        if chaseSeq and chaseSeq ~= -1 then
-            ent:ResetSequence(chaseSeq)
-            ent:SetCycle(0)
-            ent:SetPlaybackRate(ent.RunAnimRate or 1)
-        end
-        
-        -- Target nearest player (small delay for stable nav handoff)
-        timer.Simple(0.08, function()
-            if not IsValid(ent) then return end
-            ent:SetVelocity(Vector(0, 0, 0))
-            if ent.loco and ent.loco.ClearStuck then ent.loco:ClearStuck() end
-
-            local plys = player.GetHumans()
-            local nearest = nil
-            local minDist = math.huge
-            local currentPos = ent:GetPos()
-
-            for _, p in ipairs(plys) do
-                if IsValid(p) and p:Alive() then
-                    local dist = currentPos:DistToSqr(p:GetPos())
-                    if dist < minDist then
-                        minDist = dist
-                        nearest = p
-                    end
-                end
-            end
-
-            if IsValid(nearest) then
-                ent:SetEnemy(nearest)
-                print("[JOC] Foxy AI Unlocked and Targeted: " .. nearest:Nick())
-            end
-        end)
-    end
-
-    -- CENTER DOOR EXCEPTION: Instant Unlock
-    if currentPathName == "Center" then
-        print("[JOC] Foxy at Center: Instant Unlock.")
-        RestoreLogic()
-        return
-    end
-
-    -- SIDE DOORS: side-correct glide thresholds
-    print("[JOC] Foxy at " .. (currentPathName or "Side") .. ": Gliding to threshold.")
-    local targetPos, targetAng
-    if currentPathName == "Left" then
-        targetPos = Vector(248.907959, -247.958664, 65.031250)
-        targetAng = Angle(0, -180, 0)
-    else -- Right
-        targetPos = Vector(-44.523098, -279.406189, 65.031250)
-        targetAng = Angle(0, 0, 0)
-    end
-    
-    -- Set Run Animation for the glide
-    local runSeq = ent:LookupSequence("run2")
-    if runSeq and runSeq ~= -1 then
-        ent:ResetSequence(runSeq)
-        ent:SetCycle(0)
-        ent:SetPlaybackRate(1.2)
-    end
-
-    GlideTo(ent, targetPos, targetAng, 0.8, RestoreLogic)
-end
-
-
 
 -- Logic: Spawn Foxy
 function JOC.AI.Foxy.Spawn()
@@ -549,7 +428,6 @@ function JOC.AI.Foxy.Start()
     -- Foxy now starts immediately for testing
 
     active = true
-    isLeaving = false
     JOC.AI.Foxy.Despawn(false)
     
     local params = JOC.GetCurrentPhaseParams()

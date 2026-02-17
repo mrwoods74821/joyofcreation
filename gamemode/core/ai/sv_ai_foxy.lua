@@ -331,11 +331,8 @@ function JOC.AI.Foxy.Spawn()
                     JOC.Doors.ForceOpen(doorEnt)
                 end
                 
-                -- Trigger Chase
-                local plys = player.GetHumans()
-                if #plys > 0 then
-                    JOC.AI.Foxy.TriggerChase(plys[1])
-                end
+                -- Trigger global fail flow (no single-player victim targeting)
+                JOC.AI.Foxy.TriggerChase()
             end
         end)
     end
@@ -446,7 +443,7 @@ function JOC.AI.Foxy.Stop()
 end
 
 -- API: Trigger Door-Punish Jumpscare (Called by door opening)
-function JOC.AI.Foxy.TriggerChase(ply)
+function JOC.AI.Foxy.TriggerChase()
     if JOC.FailStateTriggered or not active or not IsValid(npcEnt) or npcEnt.JOC_IsLeaving then return end
     if (npcEnt.JOC_ActionLockUntil or 0) > CurTime() then return end
 
@@ -498,15 +495,8 @@ function JOC.AI.Foxy.TriggerChase(ply)
         net.Start("JOC_Foxy_Scream")
         net.Broadcast()
 
-        -- Use entity-native jumpscare flow in DrGBase coroutine context.
-        if IsValid(ply) and npcEnt.JumpscareEntity and npcEnt.CallInCoroutine then
-            npcEnt:CallInCoroutine(function(self, victim)
-                if IsValid(self) and IsValid(victim) then
-                    self:JumpscareEntity(victim)
-                end
-            end, ply)
-        elseif JOC.TriggerGlobalJumpscare then
-            -- Safety fallback if coroutine API is unavailable.
+        -- Global fail flow only (no single-player victim targeting).
+        if JOC.TriggerGlobalJumpscare then
             JOC.TriggerGlobalJumpscare("FoxyDoor", npcEnt, nil, 1.0)
         end
 

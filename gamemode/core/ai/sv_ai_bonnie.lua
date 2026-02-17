@@ -471,7 +471,7 @@ function JOC.AI.Bonnie.Stop()
 end
 
 -- API: Trigger Door-Punish Jumpscare (Called by door opening)
-function JOC.AI.Bonnie.TriggerChase(ply)
+function JOC.AI.Bonnie.TriggerChase()
     if JOC.FailStateTriggered or not active or not IsValid(npcEnt) or isAttacking then return end
     if (npcEnt.JOC_ActionLockUntil or 0) > CurTime() then return end
 
@@ -508,15 +508,8 @@ function JOC.AI.Bonnie.TriggerChase(ply)
         net.Start("JOC_Bonnie_AttackStart")
         net.Broadcast()
 
-        -- Use entity-native jumpscare flow in DrGBase coroutine context.
-        if IsValid(ply) and npcEnt.JumpscareEntity and npcEnt.CallInCoroutine then
-            npcEnt:CallInCoroutine(function(self, victim)
-                if IsValid(self) and IsValid(victim) then
-                    self:JumpscareEntity(victim)
-                end
-            end, ply)
-        elseif JOC.TriggerGlobalJumpscare then
-            -- Safety fallback if coroutine API is unavailable.
+        -- Global fail flow only (no single-player victim targeting).
+        if JOC.TriggerGlobalJumpscare then
             JOC.TriggerGlobalJumpscare("BonnieDoor", npcEnt, nil, 1.0)
         end
 

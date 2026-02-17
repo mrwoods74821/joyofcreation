@@ -805,21 +805,8 @@ function JOC.AI.Freddy.StartGenericFailState()
                         timer.Remove("JOC_Freddy_FailApproachSteps")
                         if not IsValid(ent) then return end
 
-                        local victim = nil
-                        for _, ply in ipairs(player.GetHumans()) do
-                            if IsValid(ply) and ply:Alive() then
-                                victim = ply
-                                break
-                            end
-                        end
-
-                        if IsValid(victim) and ent.JumpscareEntity and ent.CallInCoroutine then
-                            ent:CallInCoroutine(function(self, target)
-                                if IsValid(self) and IsValid(target) then
-                                    self:JumpscareEntity(target)
-                                end
-                            end, victim)
-                        elseif JOC.TriggerGlobalJumpscare then
+                        -- Global fail flow only (no single-player victim targeting).
+                        if JOC.TriggerGlobalJumpscare then
                             JOC.TriggerGlobalJumpscare("FreddyFailState", ent, nil, 0)
                         end
                     end)
